@@ -1,0 +1,16 @@
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+catboost_info/
+
+# Local Working Caches & Downloaded Enrichment Archives (regenerated automatically by the notebook)
+work/
+data/raw/
+data/processed/
+outputs/
+*.log
+.env
+.DS_Store
+Thumbs.db

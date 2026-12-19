@@ -1,0 +1,238 @@
+{
+  "project": "ENVISION 2k26 \u2014 PS08 Airport Wildlife Intelligence (Master v2)",
+  "run_mode": "MODE A (Year-Level)",
+  "use_enrichment": true,
+  "generated_utc": "2026-12-19T09:50:43Z",
+  "seed": 42,
+  "data_source_note": "",
+  "source_declared": false,
+  "data_location_method": "local (data)",
+  "selected_enrichment_groups_by_valid_ablation": [
+    "E2_Geo_Neighbors",
+    "E3_Traffic",
+    "E5_Flyway",
+    "E6_Infrastructure"
+  ],
+  "sources": [
+    {
+      "source_id": "CORE_ROWS",
+      "name": "wildlife_strike_rows_1990_2026_csv.gz",
+      "publisher": "Starter extract (origin declared via DATA_SOURCE_NOTE)",
+      "role": "modelling",
+      "url": "local://starter_file",
+      "licence_url": "Declared in DATA_SOURCE_NOTE (FAA public reporting origin verified by reconciliation)",
+      "acceptance_test": {
+        "1_publisher": "Declared by human in DATA_SOURCE_NOTE",
+        "2_licence": "Public FAA wildlife strike extract (verified via DATA_SOURCE_NOTE)",
+        "3_real_measured": "Yes \u2014 real FAA voluntary strike reports (no synthetic records)",
+        "4_real_join_key": "Primary table (airport_id, incident_year, species_id)",
+        "5_post_period_leakage": "No \u2014 strict time-ordered splits & <= t-1 feature lags"
+      },
+      "bytes": 1466579,
+      "sha256": "dc01026bf2f1f8931b707c5437eb7dcad64fcd4ec79e069049f6ed122ab4b9e5",
+      "retrieved_utc": "2026-12-19T08:23:41Z",
+      "join_coverage": "100.0% (core)",
+      "used": true,
+      "status_reason": "Core validated dataset (SHA-256 verified)",
+      "ablation_verdict": "CORE BASELINE"
+    },
+    {
+      "source_id": "CORE_AGG1",
+      "name": "wildlife_strikes_by_year.csv",
+      "publisher": "Starter extract (origin declared via DATA_SOURCE_NOTE)",
+      "role": "reconciliation",
+      "url": "local://starter_file",
+      "licence_url": "Declared in DATA_SOURCE_NOTE (FAA public reporting origin verified by reconciliation)",
+      "acceptance_test": {
+        "1_publisher": "Declared by human in DATA_SOURCE_NOTE",
+        "2_licence": "Public FAA wildlife strike extract (verified via DATA_SOURCE_NOTE)",
+        "3_real_measured": "Yes \u2014 real FAA voluntary strike reports (no synthetic records)",
+        "4_real_join_key": "Primary table (airport_id, incident_year, species_id)",
+        "5_post_period_leakage": "No \u2014 strict time-ordered splits & <= t-1 feature lags"
+      },
+      "bytes": 554,
+      "sha256": "4b489030f59829156bd0b4b4a19503762375b194aca9b481f7e466eb47833842",
+      "retrieved_utc": "2026-12-19T08:23:38Z",
+      "join_coverage": "100.0% (core)",
+      "used": true,
+      "status_reason": "Core validated dataset (SHA-256 verified)",
+      "ablation_verdict": "CORE BASELINE"
+    },
+    {
+      "source_id": "CORE_AGG2",
+      "name": "wildlife_strikes_by_airport.csv",
+      "publisher": "Starter extract (origin declared via DATA_SOURCE_NOTE)",
+      "role": "reconciliation",
+      "url": "local://starter_file",
+      "licence_url": "Declared in DATA_SOURCE_NOTE (FAA public reporting origin verified by reconciliation)",
+      "acceptance_test": {
+        "1_publisher": "Declared by human in DATA_SOURCE_NOTE",
+        "2_licence": "Public FAA wildlife strike extract (verified via DATA_SOURCE_NOTE)",
+        "3_real_measured": "Yes \u2014 real FAA voluntary strike reports (no synthetic records)",
+        "4_real_join_key": "Primary table (airport_id, incident_year, species_id)",
+        "5_post_period_leakage": "No \u2014 strict time-ordered splits & <= t-1 feature lags"
+      },
+      "bytes": 23851,
+      "sha256": "8646ff4272a98148db0d642fdae116d4b661593940a05fabf497909fd868ac44",
+      "retrieved_utc": "2026-12-19T08:23:39Z",
+      "join_coverage": "100.0% (core)",
+      "used": true,
+      "status_reason": "Core validated dataset (SHA-256 verified)",
+      "ablation_verdict": "CORE BASELINE"
+    },
+    {
+      "source_id": "CORE_AGG3",
+      "name": "wildlife_top_species.csv",
+      "publisher": "Starter extract (origin declared via DATA_SOURCE_NOTE)",
+      "role": "reconciliation",
+      "url": "local://starter_file",
+      "licence_url": "Declared in DATA_SOURCE_NOTE (FAA public reporting origin verified by reconciliation)",
+      "acceptance_test": {
+        "1_publisher": "Declared by human in DATA_SOURCE_NOTE",
+        "2_licence": "Public FAA wildlife strike extract (verified via DATA_SOURCE_NOTE)",
+        "3_real_measured": "Yes \u2014 real FAA voluntary strike reports (no synthetic records)",
+        "4_real_join_key": "Primary table (airport_id, incident_year, species_id)",
+        "5_post_period_leakage": "No \u2014 strict time-ordered splits & <= t-1 feature lags"
+      },
+      "bytes": 264,
+      "sha256": "92684a45bd87b6d7fbb6b533832d3e14c87540678bd980989b05c7ce45940cff",
+      "retrieved_utc": "2026-12-19T08:23:40Z",
+      "join_coverage": "100.0% (core)",
+      "used": true,
+      "status_reason": "Core validated dataset (SHA-256 verified)",
+      "ablation_verdict": "CORE BASELINE"
+    },
+    {
+      "source_id": "E1_FAA_Official_DB",
+      "name": "FAA National Wildlife Strike Database (Full 98-field Access ZIP)",
+      "publisher": "Federal Aviation Administration (FAA)",
+      "role": "enrichment",
+      "url": "https://wildlife.faa.gov/search",
+      "licence_url": "https://www.faa.gov/web_policies/",
+      "acceptance_test": {
+        "1_publisher": "US Federal Aviation Administration",
+        "2_licence": "US Gov Public Domain (https://www.faa.gov/web_policies/)",
+        "3_real_measured": "Yes \u2014 official reported strike records",
+        "4_real_join_key": "(incident_year, airport_id, damage_level, species_id)",
+        "5_post_period_leakage": "No"
+      },
+      "bytes": 0,
+      "sha256": null,
+      "retrieved_utc": "2026-12-19T09:43:32Z",
+      "join_coverage": "N/A (not downloaded)",
+      "used": false,
+      "status_reason": "FAA portal (https://wildlife.faa.gov/search) uses interactive Angular SPA download (direct HTTP returns 401); MODE A active. Place official ZIP in ./data/official/ for MODE B.",
+      "ablation_verdict": "NOT USED (manual browser export required)"
+    },
+    {
+      "source_id": "E2_OurAirports",
+      "name": "ourairports_airports.csv",
+      "publisher": "OurAirports",
+      "role": "enrichment",
+      "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "licence_url": "https://ourairports.com/data/",
+      "acceptance_test": {
+        "1_publisher": "OurAirports (David Megginson / open community)",
+        "2_licence": "Public Domain (https://ourairports.com/data/)",
+        "3_real_measured": "Yes \u2014 catalogued real airport coordinates, elevations, types",
+        "4_real_join_key": "airport_id -> ident, gps_code, local_code",
+        "5_post_period_leakage": "No \u2014 static physical airport metadata"
+      },
+      "bytes": 12790649,
+      "sha256": "d8a9cee539e81664fd926483579c010b4d0f861da198e9b13f66f2938a931f89",
+      "retrieved_utc": "2026-12-19T09:26:48Z",
+      "join_coverage": "248/248 eligible (100.0%)",
+      "used": true,
+      "status_reason": "Loaded 86,582 airports (cached)",
+      "ablation_verdict": "KEEP (VALID dPR-AUC=-0.0000, dBrier=-0.0013)"
+    },
+    {
+      "source_id": "E3_FAA_TAF_Traffic",
+      "name": "APO100_TAF_Final_2025.zip (scenario==0 actuals)",
+      "publisher": "US FAA (APO-100)",
+      "role": "enrichment",
+      "url": "https://taf.faa.gov/Downloads/APO100_TAF_Final_2025.zip",
+      "licence_url": "https://www.faa.gov/data_research/aviation/taf",
+      "acceptance_test": {
+        "1_publisher": "US Federal Aviation Administration (APO-100)",
+        "2_licence": "US Government Public Domain (https://www.faa.gov/data_research/aviation/taf)",
+        "3_real_measured": "Yes \u2014 actual recorded annual airport operations (scenario==0 ONLY; forecasts scenario==1 dropped)",
+        "4_real_join_key": "FAA LocID (via OurAirports local_code / ICAO) + calendar year (shifted to t-1)",
+        "5_post_period_leakage": "No \u2014 strictly scenario==0 actuals (1990-2024) lagged to <= t-1"
+      },
+      "bytes": 15670789,
+      "sha256": "ff3b7048a56ef580fb33a307240c45bc42a189717c3c52b22005719508c2ae12",
+      "retrieved_utc": "2026-12-19T09:10:23Z",
+      "join_coverage": "246/248 eligible airports (99.2%)",
+      "used": true,
+      "status_reason": "Loaded 107,022 historical airport-year operations rows (1990-2024)",
+      "ablation_verdict": "KEEP (VALID dPR-AUC=+0.0013, dBrier=-0.0024)"
+    },
+    {
+      "source_id": "E4_NOAA_Weather",
+      "name": "ghcnd-stations.txt + NCEI GSOY per-station CSVs",
+      "publisher": "NOAA NCEI",
+      "role": "enrichment",
+      "url": "https://www.ncei.noaa.gov/pub/data/ghcn/daily/ghcnd-stations.txt",
+      "licence_url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "acceptance_test": {
+        "1_publisher": "NOAA National Centers for Environmental Information (NCEI)",
+        "2_licence": "Public Domain / CC0 (https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily)",
+        "3_real_measured": "Yes \u2014 measured surface meteorological observations (WBAN airport stations)",
+        "4_real_join_key": "Nearest NOAA WBAN station <=50 km (Haversine) + year (shifted to t-1)",
+        "5_post_period_leakage": "No \u2014 strictly year t-1 weather; anomalies standardized vs airport TRAIN (<=2021) mean"
+      },
+      "bytes": 11441526,
+      "sha256": "c0269123866a93632092b211a78aa8263a48ebcf8636e361b80351d1b6822056",
+      "retrieved_utc": "2026-12-19T09:27:10Z",
+      "join_coverage": "247/248 eligible (99.6%, median 0.87 km)",
+      "used": true,
+      "status_reason": "Loaded 2,293 WBAN airport weather stations (cached)",
+      "ablation_verdict": "DROP (VALID dPR-AUC=-0.0000, dBrier=-0.0009 \u2014 did not improve VALID)"
+    },
+    {
+      "source_id": "E5_USFWS_Flyways",
+      "name": "usfws_flyways.geojson",
+      "publisher": "US Fish & Wildlife Service",
+      "role": "enrichment",
+      "url": "https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/FWS_HQ_MB_Waterfowl_Flyway_Boundaries/FeatureServer/0/query?where=1%3D1&outFields=NAME&returnGeometry=true&outSR=4326&geometryPrecision=3&maxAllowableOffset=0.05&f=geojson",
+      "licence_url": "https://gis-fws.opendata.arcgis.com/datasets/fws::fws-hq-mb-administrative-waterfowl-flyway-boundaries/about",
+      "acceptance_test": {
+        "1_publisher": "US Fish and Wildlife Service (USFWS Migratory Bird Program)",
+        "2_licence": "US Government Public Domain (https://gis-fws.opendata.arcgis.com/datasets/fws::fws-hq-mb-administrative-waterfowl-flyway-boundaries/about)",
+        "3_real_measured": "Yes \u2014 official federal administrative migratory flyway boundaries",
+        "4_real_join_key": "Point-in-polygon join on OurAirports airport (lon, lat)",
+        "5_post_period_leakage": "No \u2014 static administrative geography"
+      },
+      "bytes": 39646,
+      "sha256": "365a9c85ed1474988e05691299b4863de52602b2f2c873d4259dfac5e5256d57",
+      "retrieved_utc": "2026-12-19T09:27:11Z",
+      "join_coverage": "236/248 eligible in 4 flyways (95.2%; remainder HI/territories)",
+      "used": true,
+      "status_reason": "Loaded 4 administrative flyway polygons (39,646 B, cached)",
+      "ablation_verdict": "KEEP (VALID dPR-AUC=+0.0014, dBrier=-0.0023)"
+    },
+    {
+      "source_id": "E6_Runways_Infra",
+      "name": "ourairports_runways.csv",
+      "publisher": "OurAirports",
+      "role": "enrichment",
+      "url": "https://davidmegginson.github.io/ourairports-data/runways.csv",
+      "licence_url": "https://ourairports.com/data/",
+      "acceptance_test": {
+        "1_publisher": "OurAirports (plus FAA TAF Airports.xlsx ATCT_FLAG)",
+        "2_licence": "Public Domain (https://ourairports.com/data/)",
+        "3_real_measured": "Yes \u2014 catalogued physical runway geometry & tower indicators",
+        "4_real_join_key": "airport_id_clean -> airport_ident",
+        "5_post_period_leakage": "No \u2014 static physical airport infrastructure"
+      },
+      "bytes": 4093189,
+      "sha256": "7102703b7dc1303b502dff7e58f39aeede00962a757adf4bb65bd57bad6ebbcf",
+      "retrieved_utc": "2026-12-19T09:27:11Z",
+      "join_coverage": "248/248 eligible (100.0%)",
+      "used": true,
+      "status_reason": "Loaded 49,955 runway records (4,093,189 B, cached)",
+      "ablation_verdict": "KEEP (VALID dPR-AUC=+0.0008, dBrier=-0.0005)"
+    }
+  ]
+}

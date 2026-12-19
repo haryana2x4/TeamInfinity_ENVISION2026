@@ -1,0 +1,87 @@
+{
+  "generated_utc": "2026-12-19T09:43:43Z",
+  "run_mode": "MODE A (Year-Level)",
+  "use_enrichment": true,
+  "total_rows": 354556,
+  "unknown_damage_share": 0.352805,
+  "unknown_species_share": 0.396188,
+  "species_named_group_coverage": 0.999955,
+  "ourairports_coverage": {
+    "eligible_matched": 248,
+    "eligible_total": 248,
+    "all_known_matched": 2730,
+    "all_known_total": 2795
+  },
+  "cleaning_log": [
+    {
+      "rule": "C1",
+      "description": "Retain exact duplicate rows (no incident ID)",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "Preserved 204,534 exact-duplicate rows (57.7%) as real repeat strikes."
+    },
+    {
+      "rule": "C2",
+      "description": "Normalize airport_id (strip/upper); preserve '*' distinct",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "Preserved KDEN* (92 rows: Denver Stapleton) distinct from KDEN (11,895 rows)."
+    },
+    {
+      "rule": "C3",
+      "description": "Flag unknown airports (ZZZZ / blank)",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "48,014 rows (13.5%) retained for national totals only."
+    },
+    {
+      "rule": "C4",
+      "description": "Map blank damage_level -> 'UNKNOWN'; derive severity flags",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "UNKNOWN: 125,089 (35.3%); Damaging: 22,210 (6.26%); Serious: 4,504."
+    },
+    {
+      "rule": "C5",
+      "description": "Assign modal display name per airport_id_clean",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "Resolved 2 known IDs with multiple name variants; all keys on airport_id_clean."
+    },
+    {
+      "rule": "C6",
+      "description": "Map state -> region_type (exclude Foreign from rankings/models)",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "US: 298,630, Unknown: 48,091, Foreign: 5,382, US territory: 1,958, Other: 495"
+    },
+    {
+      "rule": "C7",
+      "description": "Map 974 species into 15 transparent keyword-rule groups",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "Coverage: 354,540/354,556 rows (99.995%); residual 'Other': 16 rows (6 species)."
+    },
+    {
+      "rule": "C8",
+      "description": "Flag 2026 as partial_year (excluded from labels/splits)",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "10,999 rows flagged partial_year=True."
+    },
+    {
+      "rule": "C9",
+      "description": "Parse fatalities for descriptive use only (banned from X)",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "25 fatal incidents; 52 total fatalities."
+    },
+    {
+      "rule": "C10",
+      "description": "Join & audit optional Tier-A/B public enrichments (E2-E6) with *_known flags",
+      "rows_before": 354556,
+      "rows_after": 354556,
+      "detail": "USE_ENRICHMENT=True | E2 geo=248/248 | E3 TAF=246/248 | E4 NOAA=247/248 | E5 Flyways=OK | E6 Runways=248/248."
+    }
+  ]
+}
