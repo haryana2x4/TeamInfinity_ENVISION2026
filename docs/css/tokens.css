@@ -1,76 +1,279 @@
 /* ==========================================================================
-   StrikeSense PS08 (v4 CRUSH Edition) — Instrument-Panel Design Tokens
-   LAYOUT CONSTANT, NOT DATA — Hairline borders, single cyan accent,
-   fluid ultra-large tabular numerals, Okabe-Ito color-blind-safe signals.
+   StrikeSense PS08 (v6 FIELD GUIDE x FLIGHT DECK) — Design Tokens
+   LAYOUT CONSTANT, NOT DATA — Single source of truth for DAY ("Paper") and
+   DUSK ("Night Shift") themes, 6-size type scale, 2 weights, 8px spacing grid,
+   unified motion language, plumage tokens, and WCAG-AA contrast pairs.
+   Zero external fonts or remote assets (Rule R3).
    ========================================================================== */
 :root {
-  /* Typography — local system stack only (Rule R3: zero remote fonts) */
+  /* System Font Stacks Only (Rule R3: zero remote fetching) */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  /* Fluid Instrument Type Scale */
+  /* Strict 6-Size Type Scale */
   --t-xs: 12px;
   --t-sm: 14px;
   --t-md: 16px;
-  --t-lg: clamp(18px, 1.4vw, 22px);
-  --t-xl: clamp(24px, 2.2vw, 32px);
-  --t-2xl: clamp(32px, 3.4vw, 48px);
-  --t-hero: clamp(34px, 4vw, 54px);
+  --t-lg: 20px;
+  --t-xl: 28px;
+  --t-2xl: 40px;
 
-  /* 8 px Spacing Grid */
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
-  --sp-7: 48px;
+  /* Strictly Two Font Weights */
+  --w-reg: 400;
+  --w-bold: 700;
 
-  /* Precision Instrument Radii */
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-card: 12px;
+  /* Generous Reading Measure */
+  --measure: 66ch;
+
+  /* 8px Spacing Grid (with 4px micro step) */
+  --sp-0: 4px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 32px;
+  --sp-5: 40px;
+  --sp-6: 48px;
+
+  /* Consistent Radii */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
   --r-pill: 999px;
 
-  /* Motion */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-hover: 140ms;
-  --dur-state: 260ms;
-  --dur-scene: 600ms;
+  /* Motion Language: 3 durations, 2 easings */
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Instrument Surface Ramp — lets 60fps Murmuration breathe behind hairline glass */
-  --bg-deep: #071122;
-  --bg-panel: rgba(7, 16, 33, 0.72);
-  --bg-panel-solid: rgba(7, 15, 31, 0.94);
-  --bg-panel-soft: rgba(9, 20, 41, 0.52);
-  --bg-input: rgba(5, 12, 26, 0.84);
-  --border: rgba(154, 202, 245, 0.17);
-  --border-strong: rgba(86, 180, 233, 0.48);
-  --text-primary: #F4F8FF;
-  --text-secondary: #C8DCF5;
-  --text-muted: #93B0D4;
+  /* Z-Index Scale */
+  --z-sky: 0;
+  --z-scrim: 1;
+  --z-app: 2;
+  --z-sticky: 40;
+  --z-dropdown: 70;
+  --z-dock: 120;
+  --z-presenter: 900;
+  --z-popover: 950;
+  --z-modal: 980;
+}
 
-  /* Single Primary Accent (#56B4E9) + Okabe-Ito Status Signals */
-  --accent: #56B4E9;
-  --accent-soft: rgba(86, 180, 233, 0.16);
-  --amber-spark: #F59E0B;
-  --band-low: #009E73;
-  --band-low-bg: rgba(0, 158, 115, 0.20);
-  --band-mod: #E69F00;
-  --band-mod-bg: rgba(230, 159, 0, 0.20);
-  --band-high: #D55E00;
-  --band-high-bg: rgba(213, 94, 0, 0.24);
+/* ==========================================================================
+   DAY THEME: "Paper" (Field Guide Ivory Paper x Aeronautical Sectional Chart)
+   Two accents (Sky Ink #1B5E86 + Field Forest #245E46) + WCAG-AA risk scale
+   ========================================================================== */
+:root,
+[data-theme="day"] {
+  color-scheme: light;
 
-  /* Severity code palette (Okabe-Ito) */
-  --dmg-N: #009E73;
-  --dmg-M: #F0E442;
-  --dmg-Mq: #E69F00;
-  --dmg-S: #D55E00;
-  --dmg-D: #CC79A7;
-  --dmg-U: #7C92B0;
+  /* Surfaces (opaque enough to ensure WCAG AA over worst-case sky frame) */
+  --bg-deep: #F4EFE4;
+  --bg-scrim: rgba(244, 239, 228, 0.84);
+  --bg-panel: rgba(252, 249, 242, 0.985);
+  --bg-panel-solid: #FAF7F0;
+  --bg-panel-soft: #EFE9DC;
+  --bg-panel-elev: #FFFFFF;
+  --bg-topbar: rgba(250, 247, 240, 0.95);
+  --bg-input: #FFFFFF;
+  --bg-hover: rgba(23, 33, 43, 0.06);
 
-  /* Focus ring & crisp hairline elevation */
-  --focus-ring: 0 0 0 2px #56B4E9, 0 0 0 4px #071122;
-  --shadow-card: 0 6px 24px rgba(2, 7, 18, 0.36);
-  --shadow-lift: 0 10px 30px rgba(2, 7, 18, 0.50);
+  /* Hairline Borders */
+  --border: rgba(23, 33, 43, 0.16);
+  --border-subtle: rgba(23, 33, 43, 0.10);
+  --border-strong: rgba(27, 94, 134, 0.48);
+
+  /* Ink Typography (all >= 5.1:1 on #EFE9DC and >= 5.8:1 on #FAF7F0) */
+  --text-primary: #17212B;
+  --text-secondary: #334352;
+  --text-muted: #4C5B6A;
+  --text-on-accent: #FAF7F0;
+
+  /* Two Accents Only */
+  --accent: #1B5E86;
+  --accent-hover: #144A6B;
+  --accent-soft: rgba(27, 94, 134, 0.12);
+  --accent-2: #245E46;
+  --accent-2-soft: rgba(36, 94, 70, 0.12);
+
+  /* Risk Band Scale (WCAG-AA text on soft tint + solid tab pairs) */
+  --band-low: #1B6B4D;
+  --band-low-bg: rgba(27, 107, 77, 0.13);
+  --band-low-fg: #124E37;
+  --tab-low-bg: #1B6B4D;
+  --tab-low-fg: #FFFFFF;
+
+  --band-mod: #8F5200;
+  --band-mod-bg: rgba(143, 82, 0, 0.13);
+  --band-mod-fg: #6E3E00;
+  --tab-mod-bg: #8F5200;
+  --tab-mod-fg: #FFFFFF;
+
+  --band-high: #A63300;
+  --band-high-bg: rgba(166, 51, 0, 0.13);
+  --band-high-fg: #842800;
+  --tab-high-bg: #A63300;
+  --tab-high-fg: #FFFFFF;
+
+  --band-unk: #546474;
+  --band-unk-bg: rgba(84, 100, 116, 0.13);
+  --band-unk-fg: #3B4957;
+  --tab-na-bg: #546474;
+  --tab-na-fg: #FFFFFF;
+
+  /* Severity Palette (Okabe-Ito harmonized for Paper legibility) */
+  --dmg-N: #1B6B4D;
+  --dmg-bar-ink-N: #FFFFFF;
+  --dmg-M: #B38A00;
+  --dmg-Mq: #9E5D00;
+  --dmg-S: #A63300;
+  --dmg-D: #8A3A6A;
+  --dmg-U: #5A6B7C;
+
+  /* Plumage-Inspired Species Group Tokens (15 groups — chosen once) */
+  --pl-gulls: #476278;
+  --pl-waterfowl: #1A685B;
+  --pl-raptors: #8D3E1C;
+  --pl-vultures: #5C3A2E;
+  --pl-doves: #5A6776;
+  --pl-swallows: #1E5D7B;
+  --pl-songbirds: #8B6508;
+  --pl-shorebirds: #5D6A44;
+  --pl-herons: #3B5F7D;
+  --pl-other-birds: #3F5C6E;
+  --pl-unknown-bird: #5A6470;
+  --pl-bats: #5F4670;
+  --pl-mammals: #7E4826;
+  --pl-reptiles: #36643C;
+  --pl-other: #525E69;
+
+  /* Chart Ink & Gridlines */
+  --chart-grid: rgba(23, 33, 43, 0.12);
+  --chart-axis: #4C5B6A;
+  --chart-label: #17212B;
+  --chart-bar: #1B5E86;
+  --chart-line: #8F5200;
+  --chart-danger: #A63300;
+  --chart-ok: #1B6B4D;
+  --chart-well: #F4EFE4;
+
+  /* Elevation & Focus */
+  --shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.08);
+  --shadow-md: 0 6px 18px rgba(23, 33, 43, 0.10);
+  --shadow-lg: 0 14px 36px rgba(23, 33, 43, 0.18);
+  --focus-ring: 0 0 0 2px #FAF7F0, 0 0 0 4px #1B5E86;
+}
+
+/* ==========================================================================
+   DUSK THEME: "Night Shift" (Civil Twilight Blue-Grey x Teal & Amber Deck)
+   Two accents (Flight-Deck Teal #4DB6AC + Instrument Amber #E6A23C) + risk scale
+   ========================================================================== */
+[data-theme="dusk"] {
+  color-scheme: dark;
+
+  /* Surfaces (opaque enough to ensure WCAG AA over worst-case sky frame) */
+  --bg-deep: #101924;
+  --bg-scrim: rgba(16, 25, 36, 0.82);
+  --bg-panel: rgba(21, 32, 46, 0.98);
+  --bg-panel-solid: #162231;
+  --bg-panel-soft: #1C2B3D;
+  --bg-panel-elev: #203146;
+  --bg-topbar: rgba(16, 25, 36, 0.94);
+  --bg-input: #0E1722;
+  --bg-hover: rgba(242, 245, 248, 0.08);
+
+  /* Hairline Borders */
+  --border: rgba(176, 202, 226, 0.18);
+  --border-subtle: rgba(176, 202, 226, 0.11);
+  --border-strong: rgba(77, 182, 172, 0.52);
+
+  /* Ink Typography (all >= 5.5:1 on #1C2B3D and >= 6.4:1 on #162231) */
+  --text-primary: #F2F5F8;
+  --text-secondary: #C8D6E4;
+  --text-muted: #98ACC2;
+  --text-on-accent: #0B1620;
+
+  /* Two Accents Only */
+  --accent: #4DB6AC;
+  --accent-hover: #6FC7BE;
+  --accent-soft: rgba(77, 182, 172, 0.16);
+  --accent-2: #E6A23C;
+  --accent-2-soft: rgba(230, 162, 60, 0.16);
+
+  /* Risk Band Scale (all >= 4.5:1 verified) */
+  --band-low: #3FB88B;
+  --band-low-bg: rgba(63, 184, 139, 0.18);
+  --band-low-fg: #8BE7C4;
+  --tab-low-bg: #247B5B;
+  --tab-low-fg: #FFFFFF;
+
+  --band-mod: #E6A23C;
+  --band-mod-bg: rgba(230, 162, 60, 0.18);
+  --band-mod-fg: #FAD68F;
+  --tab-mod-bg: #E6A23C;
+  --tab-mod-fg: #101924;
+
+  --band-high: #E57242;
+  --band-high-bg: rgba(229, 114, 66, 0.22);
+  --band-high-fg: #FFC1A6;
+  --tab-high-bg: #B84214;
+  --tab-high-fg: #FFFFFF;
+
+  --band-unk: #8FA4BA;
+  --band-unk-bg: rgba(143, 164, 186, 0.16);
+  --band-unk-fg: #C5D4E4;
+  --tab-na-bg: #8FA4BA;
+  --tab-na-fg: #101924;
+
+  /* Severity Palette */
+  --dmg-N: #3FB88B;
+  --dmg-bar-ink-N: #0B1620;
+  --dmg-M: #EED962;
+  --dmg-Mq: #E6A23C;
+  --dmg-S: #E57242;
+  --dmg-D: #D289B4;
+  --dmg-U: #8FA4BA;
+
+  /* Plumage-Inspired Species Group Tokens (tuned for dark deck) */
+  --pl-gulls: #94B2CC;
+  --pl-waterfowl: #4DB6AC;
+  --pl-raptors: #E58758;
+  --pl-vultures: #C68B73;
+  --pl-doves: #A8B8C8;
+  --pl-swallows: #66B7D4;
+  --pl-songbirds: #E6BC5C;
+  --pl-shorebirds: #9CC28B;
+  --pl-herons: #7FB2D9;
+  --pl-other-birds: #8FBAD0;
+  --pl-unknown-bird: #98ACC2;
+  --pl-bats: #B89AD4;
+  --pl-mammals: #D8946B;
+  --pl-reptiles: #80BC86;
+  --pl-other: #A8B6C4;
+
+  /* Chart Ink & Gridlines */
+  --chart-grid: rgba(176, 202, 226, 0.14);
+  --chart-axis: #98ACC2;
+  --chart-label: #F2F5F8;
+  --chart-bar: #4DB6AC;
+  --chart-line: #E6A23C;
+  --chart-danger: #E57242;
+  --chart-ok: #3FB88B;
+  --chart-well: #111C28;
+
+  /* Elevation & Focus */
+  --shadow-sm: 0 2px 6px rgba(4, 9, 16, 0.30);
+  --shadow-md: 0 8px 24px rgba(4, 9, 16, 0.42);
+  --shadow-lg: 0 18px 44px rgba(4, 9, 16, 0.62);
+  --focus-ring: 0 0 0 2px #101924, 0 0 0 4px #4DB6AC;
+}
+
+/* Sober Mode gentle atmosphere override (human harm / fatal / serious views) */
+body.sober-mode {
+  --bg-scrim: rgba(238, 234, 226, 0.88);
+}
+[data-theme="dusk"] body.sober-mode,
+body.sober-mode[data-theme="dusk"] {
+  --bg-scrim: rgba(14, 21, 30, 0.86);
 }

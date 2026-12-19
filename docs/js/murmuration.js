@@ -7,39 +7,63 @@
 (function (root) {
   "use strict";
 
-  /* LAYOUT CONSTANT, NOT DATA — Okabe-Ito-compatible species group palette (15 groups) */
-  var GROUP_COLORS = [
-    "#56B4E9", // 0: Gulls (Sky Blue)
-    "#009E73", // 1: Waterfowl (Bluish Green)
-    "#E69F00", // 2: Raptors (Orange)
-    "#D55E00", // 3: Vultures (Vermilion)
-    "#88CCEE", // 4: Doves/Pigeons (Pale Sky)
-    "#44AA99", // 5: Swallows/Swifts (Teal)
-    "#F0E442", // 6: Songbirds (Yellow)
-    "#66C2A5", // 7: Shorebirds (Seafoam)
-    "#CC79A7", // 8: Herons/Cranes (Reddish Purple)
-    "#A6CEE3", // 9: Other birds (Light Sky)
-    "#93ABC8", // 10: Unknown bird (Ghostly Fog Slate-Blue)
-    "#B282C8", // 11: Bats (Soft Violet)
-    "#E08256", // 12: Mammals (Terracotta)
-    "#78B872", // 13: Reptiles (Sage)
-    "#D0D8E4", // 14: Other (Cool Silver)
+  /* LAYOUT CONSTANT, NOT DATA — Theme-aware plumage palettes (Dusk & Day Paper) */
+  var GROUP_COLORS_DUSK = [
+    "#7FB2D9", // 0: Gulls
+    "#4DB6AC", // 1: Waterfowl
+    "#E58758", // 2: Raptors
+    "#C68B73", // 3: Vultures
+    "#A8B8C8", // 4: Doves/Pigeons
+    "#66B7D4", // 5: Swallows/Swifts
+    "#E6BC5C", // 6: Songbirds
+    "#9CC28B", // 7: Shorebirds
+    "#7FB2D9", // 8: Herons/Cranes
+    "#8FBAD0", // 9: Other birds
+    "#8FA4BA", // 10: Unknown bird
+    "#B89AD4", // 11: Bats
+    "#D8946B", // 12: Mammals
+    "#80BC86", // 13: Reptiles
+    "#A8B6C4", // 14: Other
   ];
+  var GROUP_COLORS_DAY = [
+    "#476278", // 0: Gulls
+    "#1A685B", // 1: Waterfowl
+    "#8D3E1C", // 2: Raptors
+    "#5C3A2E", // 3: Vultures
+    "#5A6776", // 4: Doves/Pigeons
+    "#1E5D7B", // 5: Swallows/Swifts
+    "#8B6508", // 6: Songbirds
+    "#5D6A44", // 7: Shorebirds
+    "#3B5F7D", // 8: Herons/Cranes
+    "#3F5C6E", // 9: Other birds
+    "#6A7784", // 10: Unknown bird
+    "#5F4670", // 11: Bats
+    "#7E4826", // 12: Mammals
+    "#36643C", // 13: Reptiles
+    "#525E69", // 14: Other
+  ];
+  var GROUP_COLORS = GROUP_COLORS_DAY;
 
   /* LAYOUT CONSTANT, NOT DATA — Damaging amber spark & risk band colors */
-  var AMBER_SPARK = "#F59E0B";
+  var AMBER_SPARK = "#D98A1C";
   var BAND_COLORS = {
-    LOW: "#009E73",
-    MODERATE: "#F59E0B",
-    HIGH: "#D55E00",
+    LOW: "#2EA075",
+    MODERATE: "#D98A1C",
+    HIGH: "#C85020",
   };
 
-  /* LAYOUT CONSTANT, NOT DATA — Sky gradient palettes tuned for high bird contrast */
-  var SKY_PALETTES = {
-    LOW: { top: [8, 22, 46], mid: [15, 39, 76], bot: [24, 62, 108] },
-    MODERATE: { top: [14, 21, 52], mid: [34, 41, 82], bot: [76, 56, 78] },
-    HIGH: { top: [19, 13, 40], mid: [48, 22, 58], bot: [94, 38, 56] },
+  /* LAYOUT CONSTANT, NOT DATA — Real civil-twilight sky palettes (Day Paper & Dusk Night Shift) */
+  var SKY_PALETTES_DUSK = {
+    LOW: { top: [15, 25, 40], mid: [24, 39, 58], bot: [38, 56, 76] },
+    MODERATE: { top: [20, 27, 46], mid: [41, 44, 68], bot: [78, 63, 66] },
+    HIGH: { top: [24, 21, 42], mid: [52, 34, 56], bot: [88, 49, 54] },
   };
+  var SKY_PALETTES_DAY = {
+    LOW: { top: [216, 229, 239], mid: [235, 239, 235], bot: [244, 239, 228] },
+    MODERATE: { top: [216, 224, 234], mid: [236, 232, 222], bot: [244, 231, 214] },
+    HIGH: { top: [223, 218, 224], mid: [238, 225, 216], bot: [244, 224, 209] },
+  };
+  var SKY_PALETTES = SKY_PALETTES_DAY;
 
   /* LAYOUT CONSTANT, NOT DATA — US 50 States + DC 12x8 Tile Grid matching StrikeCopy.US_TILE_MAP / dashboard.js */
   var US_TILE_MAP = [
@@ -138,6 +162,9 @@
 
   // Mode & accessibility
   var calmMode = false;
+  var soberMode = false;
+  var focusDim = true;
+  var themeMode = "day";
   var reducedMotion = false;
   var formation = "timeline"; // timeline | radar | simulator | lab | calm
 
@@ -952,27 +979,32 @@
 
   function drawSkyAndGuides(isStatic) {
     // 1. Sky gradient with S2 Fog of the Unknown folded mathematically into stops (single full-screen fill!)
-    var hazeAlpha = Math.max(0.03, Math.min(0.48, curHaze * 0.58));
+    var hazeAlpha = focusDim ? Math.max(0.02, Math.min(0.18, curHaze * 0.22)) : Math.max(0.03, Math.min(0.48, curHaze * 0.58));
     var grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, blendFog(curTop, 186, 208, 232, hazeAlpha * 0.32));
-    grad.addColorStop(0.58, blendFog(curMid, 176, 200, 226, hazeAlpha * 0.72));
-    grad.addColorStop(1, blendFog(curBot, 154, 182, 212, hazeAlpha * 0.94));
+    var isDay = themeMode === "day";
+    var fogR = isDay ? 240 : 28, fogG = isDay ? 236 : 42, fogB = isDay ? 228 : 58;
+    grad.addColorStop(0, blendFog(curTop, fogR, fogG, fogB, hazeAlpha * 0.32));
+    grad.addColorStop(0.58, blendFog(curMid, fogR, fogG, fogB, hazeAlpha * 0.68));
+    grad.addColorStop(1, blendFog(curBot, fogR, fogG, fogB, hazeAlpha * 0.88));
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
+    // When content cards are in focus, keep backdrop purely serene (sky + soft ambient flock only; zero chart/tile/tower bleed!)
+    if (focusDim) return;
+
     // 2. Subtle airfield horizon runway & control tower silhouette
     var baseY = height;
-    ctx.fillStyle = "rgba(4, 11, 24, 0.55)";
+    ctx.fillStyle = isDay ? "rgba(27, 50, 72, 0.14)" : "rgba(4, 11, 24, 0.55)";
     ctx.fillRect(0, baseY - 22, width, 22);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.fillStyle = isDay ? "rgba(250, 247, 240, 0.55)" : "rgba(255, 255, 255, 0.14)";
     for (var rx = 20; rx < width; rx += 68) {
       ctx.fillRect(rx, baseY - 10, 28, 2);
     }
     var tx = Math.max(width - 140, width * 0.84);
-    ctx.fillStyle = "rgba(4, 11, 24, 0.62)";
+    ctx.fillStyle = isDay ? "rgba(27, 50, 72, 0.16)" : "rgba(4, 11, 24, 0.62)";
     ctx.fillRect(tx, baseY - 82, 16, 60);
     ctx.fillRect(tx - 10, baseY - 96, 36, 14);
-    ctx.fillStyle = "rgba(86, 180, 233, 0.42)";
+    ctx.fillStyle = isDay ? "rgba(27, 94, 134, 0.36)" : "rgba(77, 182, 172, 0.42)";
     ctx.fillRect(tx - 5, baseY - 92, 26, 5);
 
     // 3. Subtle formation architectural guides (low contrast so data birds lead)
@@ -1225,25 +1257,28 @@
       }
     }
 
-    // Pass 1: Pre-rendered soft glow sprites for damaging & high-risk spark birds (super fast drawImage)
-    if (sparkListLen > 0 && spriteAmber) {
+    // Pass 1: Pre-rendered soft glow sprites for damaging & high-risk spark birds (muted in Sober Mode & Day focus-dim)
+    if (sparkListLen > 0 && spriteAmber && !soberMode) {
       var glowSpr = (formation === "radar" && radarState.band === "HIGH")
         ? spriteHigh
         : (formation === "simulator" && simState.band === "HIGH" ? spriteHigh : spriteAmber);
+      ctx.globalAlpha = focusDim ? (themeMode === "day" ? 0.25 : 0.42) : (themeMode === "day" ? 0.65 : 0.90);
       for (var si = 0; si < sparkListLen; si++) {
         var idxS = sparkList[si];
         var pulse = isStatic ? 1.0 : (0.85 + 0.25 * Math.sin(elapsed * 5.2 + bPhase[idxS]));
-        var rGlow = (bSize[idxS] * 2.15) * pulse;
+        var rGlow = (bSize[idxS] * 2.0) * pulse;
         ctx.drawImage(glowSpr, bPx[idxS] - rGlow, bPy[idxS] - rGlow, rGlow * 2, rGlow * 2);
       }
+      ctx.globalAlpha = 1.0;
     }
 
     // Pass 2: Batched gull-wing strokes grouped by species color (only <= 15 ctx.stroke calls!)
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.lineWidth = width <= 640 ? 1.55 : 1.75;
-    // S2 Fog subtly veils distant bird contrast proportionally to unknown-damage share
-    var fogBirdFade = 1.0 - Math.min(0.26, curHaze * 0.28);
+    // S2 Fog + Focus Dimming + Sober Mode softly dim & thin the flock behind dense UI areas
+    var fogBirdFade = (1.0 - Math.min(0.26, curHaze * 0.28)) * (soberMode ? 0.34 : (focusDim ? 0.48 : 0.94));
+    var thinStep = soberMode ? 3 : (focusDim ? 2 : 1);
 
     for (g = 0; g < GROUP_COLORS.length; g++) {
       var len = groupBucketLen[g];
@@ -1257,7 +1292,7 @@
       if (isSimHighlight) ctx.lineWidth = width <= 640 ? 2.1 : 2.35;
 
       ctx.beginPath();
-      for (var bi = 0; bi < len; bi++) {
+      for (var bi = 0; bi < len; bi += thinStep) {
         var idx = bucket[bi];
         var bx = bPx[idx];
         var by = bPy[idx];
@@ -1281,7 +1316,7 @@
     // Pass 3: Radar orbiting sub-flock tinted to risk band color
     if (orbitBucketLen > 0) {
       ctx.strokeStyle = BAND_COLORS[radarState.band] || AMBER_SPARK;
-      ctx.globalAlpha = 0.96;
+      ctx.globalAlpha = focusDim ? 0.24 : 0.96;
       ctx.lineWidth = width <= 640 ? 1.85 : 2.05;
       ctx.beginPath();
       for (var oi = 0; oi < orbitBucketLen; oi++) {
@@ -1299,8 +1334,8 @@
       ctx.stroke();
     }
 
-    // Pass 4: Crisp amber glint cores on damaging birds
-    if (sparkListLen > 0) {
+    // Pass 4: Crisp amber glint cores on damaging birds (suppressed behind focused UI cards and in Sober Mode)
+    if (sparkListLen > 0 && !focusDim && !soberMode) {
       ctx.fillStyle = "#FDE68A";
       ctx.globalAlpha = 0.92;
       ctx.beginPath();
@@ -1318,14 +1353,19 @@
   }
 
   function drawS2FogOfUnknown() {
-    // Lightweight lower-horizon S2 mist band (top/mid fog already blended into single-pass sky gradient)
+    if (focusDim) return;
+    // Lightweight lower-horizon S2 mist band (visible inside Open Murmuration sky window)
     var hazeAlpha = Math.max(0.03, Math.min(0.42, curHaze * 0.48));
     var mistTop = height * 0.68;
     var mistH = height - mistTop;
     var fog = ctx.createLinearGradient(0, mistTop, 0, height);
-    fog.addColorStop(0.0, "rgba(176, 200, 226, 0.0)");
-    fog.addColorStop(0.55, "rgba(166, 192, 220, " + (hazeAlpha * 0.48).toFixed(3) + ")");
-    fog.addColorStop(1.0, "rgba(148, 176, 208, " + (hazeAlpha * 0.72).toFixed(3) + ")");
+    var isDay = themeMode === "day";
+    var c0 = isDay ? "rgba(244, 239, 228, 0.0)" : "rgba(28, 42, 58, 0.0)";
+    var c1 = isDay ? ("rgba(236, 230, 218, " + (hazeAlpha * 0.48).toFixed(3) + ")") : ("rgba(34, 52, 72, " + (hazeAlpha * 0.48).toFixed(3) + ")");
+    var c2 = isDay ? ("rgba(226, 219, 206, " + (hazeAlpha * 0.72).toFixed(3) + ")") : ("rgba(22, 34, 49, " + (hazeAlpha * 0.72).toFixed(3) + ")");
+    fog.addColorStop(0.0, c0);
+    fog.addColorStop(0.55, c1);
+    fog.addColorStop(1.0, c2);
     ctx.fillStyle = fog;
     ctx.fillRect(0, mistTop, width, mistH);
   }
@@ -1782,6 +1822,33 @@
     }
   }
 
+  function setTheme(mode) {
+    themeMode = mode === "dusk" ? "dusk" : "day";
+    SKY_PALETTES = themeMode === "dusk" ? SKY_PALETTES_DUSK : SKY_PALETTES_DAY;
+    GROUP_COLORS = themeMode === "dusk" ? GROUP_COLORS_DUSK : GROUP_COLORS_DAY;
+    var pal = SKY_PALETTES[targetBand] || SKY_PALETTES.LOW;
+    curTop = pal.top.slice();
+    curMid = pal.mid.slice();
+    curBot = pal.bot.slice();
+    if (initialized) {
+      renderFrame(0, calmMode || reducedMotion);
+    }
+  }
+
+  function setSoberMode(on) {
+    soberMode = Boolean(on);
+    if (initialized) {
+      renderFrame(0, calmMode || reducedMotion);
+    }
+  }
+
+  function setFocusDim(on) {
+    focusDim = Boolean(on);
+    if (initialized && (calmMode || reducedMotion)) {
+      renderFrame(0, true);
+    }
+  }
+
   function setCalmMode(on) {
     calmMode = Boolean(on);
     if (calmMode) {
@@ -1860,6 +1927,9 @@
     setLabState: setLabState,
     setCalmFormation: setCalmFormation,
     setCalmMode: setCalmMode,
+    setTheme: setTheme,
+    setSoberMode: setSoberMode,
+    setFocusDim: setFocusDim,
     getMetrics: getMetrics,
     getDataSummary: getDataSummary,
     destroy: destroy,

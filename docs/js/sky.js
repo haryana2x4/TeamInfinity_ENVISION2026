@@ -1,27 +1,16 @@
 /* ==========================================================================
-   StrikeSense PS08 (v4 CRUSH Edition) — Murmuration & S2 Sky Bridge (docs/js/sky.js)
-   Drives the 60 fps StrikeMurmuration canvas behind all screens + updates the
-   S2 Fog of the Unknown HUD strip and live "1 bird = k reports" S1 receipt pill.
+   StrikeSense PS08 (v6 FIELD GUIDE x FLIGHT DECK) — Sky, Theme & METAR Bridge
+   Connects screens to the Murmuration canvas (real civil-twilight Day/Dusk
+   palettes + focus dimming + Sober Mode) and renders the D1 METAR status line.
    ========================================================================== */
 (function (root) {
   "use strict";
 
   var calmMode = false;
+  var soberMode = false;
+  var currentTheme = "day";
   var initialized = false;
-
-  function refreshScalePill() {
-    var pill = document.getElementById("murmuration-scale-pill");
-    if (!pill || !root.StrikeMurmuration || !root.StrikeReceipts) return;
-    var m = root.StrikeMurmuration.getMetrics();
-    if (!m || !m.reportsPerBird) return;
-    var R = root.StrikeReceipts;
-    var kStr = m.reportsPerBird.toLocaleString("en-US");
-    pill.innerHTML =
-      '<span class="scale-dot" aria-hidden="true"></span>' +
-      "Murmuration: 1 bird = " +
-      R.num(kStr, "murmuration.scale", m.activeBirds + " active birds representing " + m.totalReports.toLocaleString("en-US") + " FAA rows") +
-      " reports";
-  }
+  var lastMetar = null;
 
   function initSky() {
     if (initialized) return;
@@ -29,8 +18,34 @@
     var canvas = document.getElementById("sky-canvas");
     if (canvas && root.StrikeMurmuration && root.STRIKESENSE) {
       root.StrikeMurmuration.init(canvas, root.STRIKESENSE);
-      refreshScalePill();
-      setInterval(refreshScalePill, 2500);
+      if (root.StrikeMurmuration.setTheme) {
+        root.StrikeMurmuration.setTheme(currentTheme);
+      }
+    }
+  }
+
+  function setTheme(theme) {
+    currentTheme = theme === "dusk" ? "dusk" : "day";
+    document.documentElement.setAttribute("data-theme", currentTheme);
+    if (root.StrikeMurmuration && root.StrikeMurmuration.setTheme) {
+      root.StrikeMurmuration.setTheme(currentTheme);
+    }
+  }
+
+  function setSoberMode(on) {
+    soberMode = Boolean(on);
+    if (root.StrikeMurmuration && root.StrikeMurmuration.setSoberMode) {
+      root.StrikeMurmuration.setSoberMode(soberMode);
+    }
+    if (lastMetar) {
+      renderMetar(lastMetar.bundle, lastMetar.kpis, lastMetar.yearLabel, lastMetar.scopeNote);
+    }
+  }
+
+  function setFocusDim(dimmed) {
+    document.body.classList.toggle("sky-window-open", !dimmed);
+    if (root.StrikeMurmuration && root.StrikeMurmuration.setFocusDim) {
+      root.StrikeMurmuration.setFocusDim(Boolean(dimmed));
     }
   }
 
@@ -58,18 +73,53 @@
       } else {
         root.StrikeMurmuration.setCalmFormation({ prob: p, band: band, haze: haze });
       }
-      refreshScalePill();
+    }
+  }
+
+  /* D1 METAR Status Line — computed values, each receipted, expands to plain words */
+  function renderMetar(bundle, kpis, yearLabel, scopeNote) {
+    var codeEl = document.getElementById("metar-code");
+    var plainEl = document.getElementById("metar-plain");
+    if (!codeEl || !bundle || !kpis || !root.StrikeReceipts || !root.StrikeCharts) return;
+
+    lastMetar = { bundle: bundle, kpis: kpis, yearLabel: yearLabel, scopeNote: scopeNote };
+    var R = root.StrikeReceipts;
+    var C = root.StrikeCharts;
+    var dmgTxt = kpis.dmgShare !== null && kpis.dmgShare !== undefined ? (kpis.dmgShare * 100).toFixed(1) : "0.0";
+    var unkTxt = kpis.unkDmgShare !== null && kpis.unkDmgShare !== undefined ? (kpis.unkDmgShare * 100).toFixed(1) : "0.0";
+    var yrLbl = yearLabel || "1990-2025";
+
+    var cleanNote = scopeNote || "";
+    var normYr = yrLbl.replace(/[\u2013\u2014-]/g, "-");
+    var normNote = cleanNote.replace(/[\u2013\u2014-]/g, "-");
+    var scopeSuffix = "";
+    if (!cleanNote || normNote === normYr) {
+      scopeSuffix = " (complete archive baseline)";
+    } else {
+      scopeSuffix = " (" + R.escHtml(cleanNote) + ")";
     }
 
-    // Update S2 Fog of the Unknown HUD strip
-    var legendEl = document.getElementById("haze-legend");
-    var swatchEl = document.getElementById("haze-swatch");
-    if (legendEl && opts.hazeLegendHtml) {
-      legendEl.innerHTML = opts.hazeLegendHtml;
-    }
-    if (swatchEl) {
-      var a = Math.max(0.08, Math.min(0.95, haze));
-      swatchEl.style.background = "rgba(210, 224, 240, " + a.toFixed(2) + ")";
+    codeEl.innerHTML =
+      '<span class="metar-pair"><span class="metar-tag">STRK</span> ' +
+      R.num(yrLbl, "meta.audit", "Active calendar year span", cleanNote || "Complete 1990-2025 archive") + "</span>" +
+      '<span class="metar-sep" aria-hidden="true">|</span>' +
+      '<span class="metar-pair">REPORTS ' + R.num(C.fmtInt(kpis.reports), "kpi.reports", "Matching FAA strike reports", cleanNote) + "</span>" +
+      '<span class="metar-sep" aria-hidden="true">|</span>' +
+      '<span class="metar-pair">DMG ' + R.num(dmgTxt, "kpi.dmg_share", "Damaging % of known-damage reports", cleanNote) + "</span>" +
+      '<span class="metar-sep" aria-hidden="true">|</span>' +
+      '<span class="metar-pair">UNK ' + R.num(unkTxt, "kpi.unk_dmg", "Blank damage code U % (sky haze)", cleanNote) + "</span>" +
+      '<span class="metar-sep" aria-hidden="true">|</span>' +
+      '<span class="metar-pair">AP ' + R.num(C.fmtInt(kpis.airportsReporting), "kpi.airports", "Tracked airfields reporting", cleanNote) + "</span>" +
+      (soberMode ? '<span class="metar-sep" aria-hidden="true">|</span><span class="metar-sober-pill">SOBER</span>' : "");
+
+    if (plainEl) {
+      plainEl.innerHTML =
+        "Current scope covers <strong>" + R.escHtml(yrLbl) + "</strong>" + scopeSuffix + " with " +
+        R.num(C.fmtInt(kpis.reports), "kpi.reports") + " FAA wildlife strike reports across " +
+        R.num(C.fmtInt(kpis.airportsReporting), "kpi.airports") + " tracked airfields. " +
+        "Among strikes with recorded damage, " + R.num(dmgTxt + "%", "kpi.dmg_share") + " were damaging, and " +
+        R.num(unkTxt + "%", "kpi.unk_dmg") + " carry a blank damage code (U)." +
+        (soberMode ? " Sober mode is active because this view includes serious-injury or fatal-event records." : "");
     }
   }
 
@@ -78,7 +128,6 @@
     document.body.classList.toggle("calm-mode", calmMode);
     if (root.StrikeMurmuration) {
       root.StrikeMurmuration.setCalmMode(calmMode);
-      refreshScalePill();
     }
   }
 
@@ -89,9 +138,12 @@
 
   root.StrikeSky = {
     initSky: initSky,
+    setTheme: setTheme,
+    setSoberMode: setSoberMode,
+    setFocusDim: setFocusDim,
     setSkyState: setSkyState,
+    renderMetar: renderMetar,
     setCalmMode: setCalmMode,
     getMetrics: getMetrics,
-    refreshScalePill: refreshScalePill,
   };
 })(window);

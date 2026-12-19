@@ -1,9 +1,20 @@
 /* ==========================================================================
-   StrikeSense PS08 (v4 CRUSH Edition) — Application Shell & Tab Controller
+   StrikeSense PS08 (v6 FIELD GUIDE x FLIGHT DECK) — Shell, Themes & Sober Mode
    Zero network requests; works identically from file:// and 127.0.0.1:8000.
    ========================================================================== */
 (function (root) {
   "use strict";
+
+  function detectInitialTheme() {
+    try {
+      var saved = localStorage.getItem("strikesense_theme");
+      if (saved === "day" || saved === "dusk") return saved;
+    } catch (e) {}
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      return "dusk";
+    }
+    return "day";
+  }
 
   function boot() {
     var bundle = root.STRIKESENSE;
@@ -11,20 +22,35 @@
     if (!bundle) {
       if (container) {
         container.innerHTML =
-          '<div class="card"><h2>Data Bundle Missing</h2>' +
-          "<p>Run <code>python ai/run_all.py</code> to build <code>docs/data/bundle.js</code>, then refresh this page.</p></div>";
+          '<div class="card"><div class="error-state"><strong>Data bundle missing.</strong> ' +
+          "Run <code>python ai/run_all.py</code> to generate <code>docs/data/bundle.js</code>, then refresh this page.</div></div>";
       }
       return;
     }
 
     var st = root.StrikeState.state;
+    st.theme = detectInitialTheme();
     root.StrikeState.initDefaultsFromBundle(bundle);
+    root.StrikeSky.setTheme(st.theme);
     root.StrikeSky.initSky();
     root.StrikeReceipts.initReceipts();
     root.StrikeMascot.initMascot();
     root.StrikePresenter.initPresenter();
 
-    // Restore Calm mode preference safely
+    // Central Sober Mode controller (Section 4)
+    root.StrikeSober = {
+      setSober: function (on, reason) {
+        st.soberMode = Boolean(on);
+        st.soberReason = on ? (reason || "Human-harm and serious-injury records") : "";
+        document.body.classList.toggle("sober-mode", st.soberMode);
+        document.body.setAttribute("data-sober", String(st.soberMode));
+        root.StrikeSky.setSoberMode(st.soberMode);
+        root.StrikeMascot.setSoberMode(st.soberMode);
+      },
+      isSober: function () { return Boolean(st.soberMode); },
+    };
+
+    // Restore Calm mode safely
     try {
       if (localStorage.getItem("strikesense_calm") === "1") {
         st.calmMode = true;
@@ -32,14 +58,22 @@
       }
     } catch (e) {}
 
-    // Wire topbar controls
+    // Wire 3 clean topbar controls: Receipts, Calm, Theme
     var calmBtn = document.getElementById("btn-calm");
     var recBtn = document.getElementById("btn-receipt-mode");
-    var tourBtn = document.getElementById("btn-tour");
+    var themeBtn = document.getElementById("btn-theme");
+    var metarBtn = document.getElementById("metar-expand-btn");
+    var metarPlain = document.getElementById("metar-plain");
 
     function syncTopControls() {
       if (calmBtn) calmBtn.setAttribute("aria-pressed", String(st.calmMode));
       if (recBtn) recBtn.setAttribute("aria-pressed", String(st.receiptMode));
+      if (themeBtn) {
+        var isDusk = st.theme === "dusk";
+        themeBtn.setAttribute("aria-pressed", String(isDusk));
+        themeBtn.textContent = isDusk ? "Dusk" : "Day";
+        themeBtn.title = isDusk ? "Switch to Day Paper theme" : "Switch to Dusk Night Shift theme";
+      }
     }
     syncTopControls();
 
@@ -58,13 +92,27 @@
         syncTopControls();
       });
     }
-    if (tourBtn) {
-      tourBtn.addEventListener("click", function () {
-        root.StrikePresenter.maybeStartTour(true);
+    if (themeBtn) {
+      themeBtn.addEventListener("click", function () {
+        st.theme = st.theme === "dusk" ? "day" : "dusk";
+        root.StrikeSky.setTheme(st.theme);
+        try { localStorage.setItem("strikesense_theme", st.theme); } catch (e) {}
+        syncTopControls();
+      });
+    }
+    if (metarBtn && metarPlain) {
+      metarBtn.addEventListener("click", function () {
+        st.metarExpanded = !st.metarExpanded;
+        if (st.metarExpanded && root.StrikeMascot && root.StrikeMascot.closeMascot) {
+          root.StrikeMascot.closeMascot();
+        }
+        metarPlain.hidden = !st.metarExpanded;
+        metarBtn.setAttribute("aria-expanded", String(st.metarExpanded));
+        metarBtn.textContent = st.metarExpanded ? "Hide Plain Words" : "Decode METAR";
       });
     }
 
-    // UI-2: Wire Mobile "More" bottom sheet
+    // Wire Mobile More bottom sheet
     var moreBtn = document.getElementById("btn-mobile-more");
     var moreSheet = document.getElementById("mobile-more-sheet");
     var moreClose = document.getElementById("btn-mobile-more-close");
@@ -92,7 +140,11 @@
       }
     }
 
-    // Update active nav highlight (both desktop topbar & mobile bottom bar)
+    // Baseline METAR cache for non-dashboard tabs
+    var baselineAgg = root.StrikeStats.aggregateDashboard(bundle, {
+      yearMin: 1990, yearMax: 2025, include2026: false, states: [], groups: [], damages: [],
+    });
+
     function syncNav(route) {
       var tabs = document.querySelectorAll(".nav-tab[data-route], .m-tab[data-route]");
       for (var i = 0; i < tabs.length; i++) {
@@ -107,16 +159,26 @@
       }
     }
 
+    var lastRenderedRoute = "";
+
     function renderCurrent() {
       root.StrikeReceipts.closePopover();
       closeMoreSheet();
       var r = st.route;
+      var routeChanged = r !== lastRenderedRoute;
+      lastRenderedRoute = r;
       syncNav(r);
+      root.StrikeSky.setFocusDim(true);
       if (r !== "lab" && root.StrikeLabScreen && root.StrikeLabScreen.stopLab) {
         root.StrikeLabScreen.stopLab();
       }
       if (r !== "dash" && root.StrikeMurmuration) {
         root.StrikeMurmuration.stopYearFlight();
+      }
+      // Refresh baseline METAR on non-dash routes; reset sober mode only on route transitions
+      if (r !== "dash") {
+        if (routeChanged) root.StrikeSober.setSober(false, "");
+        root.StrikeSky.renderMetar(bundle, baselineAgg.kpis, "1990-2025", "Complete archive baseline");
       }
       if (r === "dash") root.StrikeDashboardScreen.renderDashboard(container, bundle, st, renderCurrent);
       else if (r === "radar") root.StrikeRadarScreen.renderRadar(container, bundle, st, renderCurrent);
@@ -130,7 +192,6 @@
     root.StrikeRouter.onRoute(renderCurrent);
     root.StrikeRouter.start(bundle, st);
 
-    // Populate footer build metadata with receipts
     var footMeta = document.getElementById("footer-meta");
     if (footMeta) {
       footMeta.innerHTML =
@@ -138,7 +199,6 @@
         " SHA-256 verified FAA rows · Zero network requests · Press <strong>P</strong> for Presenter Mode";
     }
 
-    // First-visit onboarding tour (skipped automatically if localStorage flag set)
     setTimeout(function () {
       root.StrikePresenter.maybeStartTour(false);
     }, 350);

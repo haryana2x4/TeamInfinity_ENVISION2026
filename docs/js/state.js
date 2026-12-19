@@ -1,37 +1,43 @@
 /* ==========================================================================
-   StrikeSense PS08 — Central UI State & Shareable Hash Params (docs/js/state.js)
+   StrikeSense PS08 (v6) — Central UI State & Shareable Hash Params (docs/js/state.js)
    ========================================================================== */
 (function (root) {
   "use strict";
 
   var state = {
     route: "dash",
+    theme: "day", // "day" ("Paper") | "dusk" ("Night Shift")
     calmMode: false,
     receiptMode: false,
+    soberMode: false,
+    soberReason: "",
+    metarExpanded: false,
     presenterMode: false,
     presenterStep: 0,
 
-    // Dashboard Filters (F1..F5)
+    // Dashboard Filters
     filters: {
       yearMin: 1990,
       yearMax: 2025,
       include2026: false,
-      states: [],   // state indices
-      groups: [],   // group indices
-      damages: [],  // damage indices (0..5)
-      selectedAirport: null, // airport index for detail panel
-      compareAirports: [],   // up to 3 airport indices
+      states: [],
+      groups: [],
+      damages: [],
+      selectedAirport: null,
+      compareAirports: [],
+      fatalFocus: false,
     },
     dashSort: { col: "wilsonLo", dir: "desc", minN: 100 },
     tableViews: {},
 
-    // Radar state
+    // Radar state (includes ATC strip rack comparison up to 3)
     radar: {
       airportIdx: null,
       year: 2025,
       whatIfOn: false,
       whatIfN: null,
       whatIfD: null,
+      compareAirports: [],
     },
 
     // Simulator state
@@ -51,10 +57,10 @@
     state.filters.damages = [];
     state.filters.selectedAirport = null;
     state.filters.compareAirports = [];
+    state.filters.fatalFocus = false;
   }
 
   function initDefaultsFromBundle(bundle) {
-    // Pick KDEN (or top eligible airport) as default Radar & Simulator airport
     var kdenIdx = -1;
     for (var i = 0; i < bundle.dict.airports.length; i++) {
       if (bundle.dict.airports[i].id === "KDEN") {
@@ -66,7 +72,6 @@
     state.radar.airportIdx = defAp;
     state.sim.airportIdx = bundle.impact.airport_te[String(defAp)] ? defAp : "OTHER";
 
-    // Pick Canada goose (or first high-volume named species) as default Simulator species
     var cgIdx = 0;
     for (var j = 0; j < bundle.dict.species.length; j++) {
       if (bundle.dict.species[j].name.toLowerCase().indexOf("canada goose") >= 0) {

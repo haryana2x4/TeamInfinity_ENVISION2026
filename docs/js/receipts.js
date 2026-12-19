@@ -51,6 +51,8 @@
     var note = targetEl.getAttribute("data-note") || "";
     var valText = targetEl.textContent.trim();
 
+    var cleanMod = String(rec.module || "").replace(/->/g, "\u2192");
+    var cleanFn = String(rec.function || "").replace(/->/g, "\u2192");
     var pop = document.createElement("div");
     pop.className = "receipt-popover";
     pop.setAttribute("role", "dialog");
@@ -59,28 +61,22 @@
       '<h4><span>Evidence Receipt: ' + escHtml(valText) + '</span>' +
       '<button type="button" class="btn btn-sm btn-ghost" id="close-receipt-btn" aria-label="Close receipt">\u2715</button></h4>' +
       '<div class="receipt-kv">' +
-      '<div class="receipt-k">Prov Key</div><div class="receipt-v"><code>' + escHtml(key) + "</code></div>" +
-      '<div class="receipt-k">Bundle Field</div><div class="receipt-v"><code>' + escHtml(rec.field) + "</code></div>" +
-      '<div class="receipt-k">Produced By</div><div class="receipt-v"><code>' + escHtml(rec.module) + "</code> &rarr; <code>" + escHtml(rec.function) + "</code></div>" +
-      '<div class="receipt-k">Denominator</div><div class="receipt-v">' + escHtml(denom) + "</div>" +
       '<div class="receipt-k">Formula</div><div class="receipt-v">' + escHtml(rec.formula) + "</div>" +
+      '<div class="receipt-k">Denominator</div><div class="receipt-v">' + escHtml(denom) + "</div>" +
       (note ? '<div class="receipt-k">Scope</div><div class="receipt-v">' + escHtml(note) + "</div>" : "") +
+      '<div class="receipt-k">Bundle Field</div><div class="receipt-v"><code>' + escHtml(rec.field) + "</code></div>" +
+      '<div class="receipt-k">Source</div><div class="receipt-v"><code>' + escHtml(cleanMod) + " \u2192 " + escHtml(cleanFn) + "</code></div>" +
       "</div>";
 
     document.body.appendChild(pop);
     popoverEl = pop;
 
-    // Position cleanly inside viewport
-    var rect = targetEl.getBoundingClientRect();
-    var pw = pop.offsetWidth;
-    var ph = pop.offsetHeight;
-    var left = Math.min(Math.max(12, rect.left), window.innerWidth - pw - 12);
-    var top = rect.bottom + 8;
-    if (top + ph > window.innerHeight - 12) {
-      top = Math.max(12, rect.top - ph - 8);
-    }
-    pop.style.left = left + "px";
-    pop.style.top = top + "px";
+    // Dock cleanly in bottom-right clear of topbar, METAR, hero CTA, and KPI strip (above mobile nav on <= 640px)
+    var isMob = window.innerWidth <= 640;
+    pop.style.left = "auto";
+    pop.style.top = "auto";
+    pop.style.right = isMob ? "12px" : "20px";
+    pop.style.bottom = isMob ? "74px" : "20px";
 
     var closeBtn = pop.querySelector("#close-receipt-btn");
     if (closeBtn) {

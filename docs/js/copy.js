@@ -1,88 +1,69 @@
 /* ==========================================================================
-   StrikeSense PS08 — Templated Copy & Layout Constants (docs/js/copy.js)
-   LAYOUT CONSTANT, NOT DATA — zero typed-in statistics anywhere in this file.
+   StrikeSense PS08 (v6 FIELD GUIDE x FLIGHT DECK) — Templated Copy & Care Layer
+   LAYOUT CONSTANT, NOT DATA — zero typed-in statistics; obeys docs/VOICE.md.
    ========================================================================== */
 (function (root) {
   "use strict";
 
-  /* LAYOUT CONSTANT, NOT DATA */
+  /* LAYOUT CONSTANT, NOT DATA — Mandatory Rule R5 honesty sentence */
   var R5_SENTENCE =
     "Estimate from voluntarily reported FAA strike records. Decision support only, not a guarantee.";
 
-  /* LAYOUT CONSTANT, NOT DATA */
-  var SPECIES_EMOJI = {
-    "Gulls": "\uD83D\uDC26",
-    "Waterfowl": "\uD83E\uDD86",
-    "Raptors": "\uD83E\uDD85",
-    "Vultures": "\uD83E\uDD85",
-    "Doves/Pigeons": "\uD83D\uDD4A\uFE0F",
-    "Swallows/Swifts": "\uD83D\uDC26",
-    "Songbirds": "\uD83D\uDC24",
-    "Shorebirds": "\uD83E\uDDA9",
-    "Herons/Cranes": "\uD83E\uDDA9",
-    "Other birds": "\uD83E\uDEB6",
-    "Unknown bird": "\u2753",
-    "Bats": "\uD83E\uDD87",
-    "Mammals": "\uD83E\uDD8C",
-    "Reptiles": "\uD83D\uDC22",
-    "Other": "\uD83D\uDC3E",
-  };
-
-  /* LAYOUT CONSTANT, NOT DATA — Band icon + plain label (never color alone) */
+  /* LAYOUT CONSTANT, NOT DATA — Non-emoji band labels & quiet symbols */
   var BAND_META = {
-    LOW: { icon: "\u2600\uFE0F", label: "LOW", short: "Clear records" },
-    MODERATE: { icon: "\u26C5", label: "MODERATE", short: "Mixed records" },
-    HIGH: { icon: "\u26C8\uFE0F", label: "HIGH", short: "Frequent damaging records" },
+    LOW: { icon: "\u25CF", label: "LOW", short: "Quiet historical log" },
+    MODERATE: { icon: "\u25D0", label: "MODERATE", short: "Mixed historical log" },
+    HIGH: { icon: "\u25B2", label: "HIGH", short: "Frequent damaging logs" },
   };
 
-  /* LAYOUT CONSTANT, NOT DATA — Per-band banks of 6 templated lines (placeholders filled by code) */
+  /* LAYOUT CONSTANT, NOT DATA — Species plain names (silhouettes rendered via StrikeIcons) */
+  var SPECIES_EMOJI = {
+    "Gulls": "", "Waterfowl": "", "Raptors": "", "Vultures": "",
+    "Doves/Pigeons": "", "Swallows/Swifts": "", "Songbirds": "", "Shorebirds": "",
+    "Herons/Cranes": "", "Other birds": "", "Unknown bird": "",
+    "Bats": "", "Mammals": "", "Reptiles": "", "Other": "",
+  };
+
+  /* LAYOUT CONSTANT, NOT DATA — Calm templated lines per band (values inserted by code) */
   var BAND_COPY = {
     LOW: [
-      "Clear skies in the records. {p}% chance a damaging strike gets reported at {airport} in {year}.",
-      "Quiet historical log: RadarNet estimates {p}% probability of a reported damaging strike at {airport} for {year}.",
-      "Low reported-damage signal ({p}%) for {airport} in {year}, based strictly on prior years.",
-      "Past logs lean calm at {airport}: {p}% calibrated chance of a reported damaging strike in {year}.",
-      "At {airport} for {year}, RadarNet places the chance of a reported damaging strike in the LOW band ({p}%).",
+      "Quiet historical log. RadarNet estimates a {p}% chance a damaging strike is reported at {airport} in {year}.",
+      "Past records lean calm at {airport}: {p}% calibrated chance of a reported damaging strike in {year}.",
+      "Low reported-damage signal ({p}%) for {airport} in {year}, built strictly from prior years.",
       "Historical strike records point to a lower reporting probability ({p}%) at {airport} in {year}.",
     ],
     MODERATE: [
-      "Changing skies in the logs. {p}% chance a damaging strike gets reported at {airport} in {year}.",
-      "Mixed historical pattern at {airport}: RadarNet estimates {p}% probability of a reported damaging strike in {year}.",
-      "Moderate signal ({p}%) for {airport} in {year} — past records show both quiet and damaging years.",
-      "RadarNet places {airport} ({year}) in the MODERATE band at {p}%, reflecting variable prior strike records.",
-      "Watchful skies at {airport}: {p}% calibrated chance a damaging strike is reported in {year}.",
-      "Prior reports at {airport} put {year} in the middle band ({p}%) for reported damaging strikes.",
+      "Mixed historical log at {airport}. RadarNet estimates a {p}% chance a damaging strike is reported in {year}.",
+      "Moderate signal ({p}%) for {airport} in {year}, reflecting both quiet and damaging prior years.",
+      "Prior reports place {airport} in the middle band ({p}%) for reported damaging strikes in {year}.",
+      "Watchful historical pattern at {airport}: {p}% calibrated chance a damaging strike is reported in {year}.",
     ],
     HIGH: [
-      "Heavy wildlife log history. {p}% chance a damaging strike gets reported at {airport} in {year}.",
+      "Consistent prior damaging logs at {airport}. RadarNet estimates a {p}% chance a damaging strike is reported in {year}.",
       "Elevated historical reporting signal at {airport}: {p}% probability of a reported damaging strike in {year}.",
       "Frequent past damaging reports place {airport} ({year}) in the HIGH band at {p}%.",
-      "RadarNet estimates a {p}% chance that a damaging strike is reported at {airport} in {year}.",
-      "Consistent prior damaging strikes keep {airport} in the HIGH band ({p}%) for {year}.",
-      "Past records strongly indicate a reported damaging strike ({p}%) at {airport} in {year}.",
+      "Past records indicate a high probability ({p}%) of a reported damaging strike at {airport} in {year}.",
     ],
   };
 
-  /* LAYOUT CONSTANT, NOT DATA — 3 variants per empty / error state */
+  /* LAYOUT CONSTANT, NOT DATA — Kind empty states (what happened, why, one clear next step) */
   var EMPTY_COPY = {
     dashboard: [
-      "No strike records match this filter combination. Try widening the year range or resetting filters.",
-      "Zero rows left after applying your active filters. Click Reset to restore the full historical view.",
-      "Nothing in the logs matches all selected filters at once. Clear one filter chip to explore again.",
+      "No records match this combination of filters. Narrowing several fields at once left zero rows in the archive. Select Reset to restore the full 1990-2025 baseline.",
+      "Zero rows remain under the active filters. Together, the selected year range, state, species, and damage choices have no matching reports. Select Reset to view all records again.",
+      "Nothing in the FAA archive matches all active filters together. Clear one filter tag or select Reset to return to the full record.",
     ],
     radar: [
-      "Select an airport from the searchable list to run live RadarNet inference.",
-      "Pick any US or territory airport above to inspect its past records and neural-network estimate.",
-      "Choose an airport to scrub through the Time Machine and view live model drivers.",
+      "Select an airfield from the strip picker above to run live browser inference.",
+      "Pick any tracked US airfield to explore its Time Machine backtest and live drivers.",
     ],
     simulator: [
-      "Pick a wildlife species and an airport to simulate ImpactNet's recorded-damage probability.",
-      "Choose any species (including Unknown bird size classes) and airport to compare species vs airport effects.",
-      "Select a species and airfield above to run the 5-network ImpactNet estimate live in your browser.",
+      "Pick a wildlife species and an airfield to inspect ImpactNet's recorded-damage probability.",
+      "Choose any species and airfield above to compare species risk against airport baseline.",
     ],
   };
 
-  /* LAYOUT CONSTANT, NOT DATA — US 50 States + DC Tile Map Grid (12 cols x 8 rows, col 1..12, row 1..8) */
+  /* LAYOUT CONSTANT, NOT DATA — US 50 States + DC Tile Map Geometry (12x8) */
   var US_TILE_MAP = [
     { code: "AK", r: 1, c: 1 }, { code: "ME", r: 1, c: 12 },
     { code: "VT", r: 2, c: 11 }, { code: "NH", r: 2, c: 12 },
@@ -105,7 +86,7 @@
   /* LAYOUT CONSTANT, NOT DATA */
   var TERRITORY_CODES = ["PR", "VI", "GU", "MP", "AS", "UM"];
 
-  /* LAYOUT CONSTANT, NOT DATA — Damage level legend */
+  /* LAYOUT CONSTANT, NOT DATA — Damage code legend */
   var DAMAGE_LABELS = {
     N: "None (N)",
     M: "Minor (M)",
@@ -132,6 +113,66 @@
     return bank[Math.abs(idx || 0) % bank.length];
   }
 
+  /* Human-readable model names (never expose raw snake_case variable IDs in headings) */
+  var MODEL_NAMES = {
+    B2_logreg_v4: "Regularized Logistic v4",
+    B2_logreg_20: "Logistic Baseline (20-feat)",
+    MLP_v4_rich: "Neural Network v4",
+    HGB_v4: "Gradient-Boosted Trees v4",
+    Blend_v4: "Out-of-Fold Ensemble",
+    B0_prior: "Historical Airport Prior",
+    MLP_v3_20: "RadarNet v3 (5-MLP)",
+    RadarNet_v3: "RadarNet v3",
+    CountNet_v4: "Poisson CountNet v4",
+  };
+
+  function humanModelName(key) {
+    return MODEL_NAMES[key] || String(key || "Champion Model").replace(/_/g, " ");
+  }
+
+  /* Clean editorial Title Case for ALL-CAPS FAA airport names */
+  function titleCaseAirport(raw) {
+    if (!raw) return "";
+    var s = String(raw).trim();
+    if (s !== s.toUpperCase()) return s;
+    var EXPAND = {
+      ARPT: "Airport", INTL: "Intl", RGNL: "Regional", MUNI: "Municipal",
+      MEM: "Memorial", FLD: "Field", CO: "County", EXEC: "Executive",
+      NATL: "National", AFB: "AFB", NAS: "NAS", US: "US", JFK: "JFK",
+      LAX: "LAX", DFW: "DFW", DC: "DC", ST: "St.", FT: "Ft.",
+    };
+    return s.split(/(\s+|\/|-)/).map(function (tok) {
+      if (!tok || /^(\s+|\/|-)$/.test(tok)) return tok;
+      if (EXPAND[tok]) return EXPAND[tok];
+      if (tok.length <= 2 && /^(OF|AT|IN|ON|BY|TO)$/.test(tok)) return tok.toLowerCase();
+      return tok.charAt(0).toUpperCase() + tok.slice(1).toLowerCase();
+    }).join("");
+  }
+
+  /* D5 Quiet Dedication Panel — sincere, balanced 2-column colophon, computed from bundle */
+  function buildDedicationHtml(bundle) {
+    var R = root.StrikeReceipts;
+    var C = root.StrikeCharts;
+    if (!bundle || !bundle.meta || !R || !C) return "";
+    var yearsSpan = (bundle.meta.partial_year || 2026) - ((bundle.meta.years && bundle.meta.years[0]) || 1990) + 1;
+    var airportsTotal = (bundle.meta.airport_counts && bundle.meta.airport_counts.all_known_non_fn) || 0;
+    return (
+      '<section class="dedication-panel sober-copy" aria-label="Dedication to reporters">' +
+      '<div>' +
+      '<p class="dedication-lead">Behind every row is a person who filed a report.</p>' +
+      '<p class="dedication-body">Including partial 2026 filings and every reporting airfield, thank you to the pilots, airfield biologists, mechanics, and controllers whose voluntary filings across ' +
+      R.num(String(yearsSpan), "meta.audit", "Calendar years 1990 through 2026") +
+      " years make aviation safer to study.</p>" +
+      "</div>" +
+      '<div class="dedication-stats">' +
+      '<div><span class="dedication-stat-val">' + R.num(C.fmtInt(bundle.meta.rows_total), "meta.audit", "Complete 1990-2025 plus partial 2026") + '</span><span class="dedication-stat-lbl">Total reports (incl. 2026)</span></div>' +
+      '<div><span class="dedication-stat-val">' + R.num(C.fmtInt(airportsTotal), "meta.audit", "All reporting non-Foreign airfields") + '</span><span class="dedication-stat-lbl">All reporting airfields</span></div>' +
+      '<div><span class="dedication-stat-val">' + R.num(String(yearsSpan), "meta.audit", "Calendar years 1990 through 2026") + '</span><span class="dedication-stat-lbl">Archive years (1990\u20132026)</span></div>' +
+      "</div>" +
+      "</section>"
+    );
+  }
+
   root.StrikeCopy = {
     R5_SENTENCE: R5_SENTENCE,
     SPECIES_EMOJI: SPECIES_EMOJI,
@@ -144,5 +185,8 @@
     fillTemplate: fillTemplate,
     pickBandLine: pickBandLine,
     pickEmptyLine: pickEmptyLine,
+    humanModelName: humanModelName,
+    titleCaseAirport: titleCaseAirport,
+    buildDedicationHtml: buildDedicationHtml,
   };
 })(window);

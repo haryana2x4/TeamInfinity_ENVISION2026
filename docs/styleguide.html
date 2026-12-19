@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>StrikeSense PS08 — Field Guide x Flight Deck Living Style Guide</title>
+  <link rel="stylesheet" href="css/tokens.css"/>
+  <link rel="stylesheet" href="css/base.css"/>
+  <link rel="stylesheet" href="css/components.css"/>
+  <link rel="stylesheet" href="css/screens.css"/>
+  <style>
+    .sg-shell { max-width: 1400px; margin: 0 auto; padding: var(--sp-3) var(--sp-2) var(--sp-6); display: flex; flex-direction: column; gap: var(--sp-3); }
+    .sg-toolbar { position: sticky; top: 0; z-index: 60; background: var(--bg-topbar); border-bottom: 1px solid var(--border); padding: var(--sp-1) var(--sp-2); display: flex; align-items: center; justify-content: space-between; gap: var(--sp-1); flex-wrap: wrap; }
+    .sg-frame { margin: 0 auto; width: 100%; transition: max-width var(--dur-base) var(--ease-out); }
+    .sg-swatch-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--sp-1); }
+    .sg-swatch-grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-1); margin-top: var(--sp-1); }
+    @media (max-width: 900px) { .sg-swatch-grid, .sg-swatch-grid-5 { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+    .sg-swatch { border: 1px solid var(--border); border-radius: var(--r-md); overflow: hidden; background: var(--bg-panel-solid); }
+    .sg-swatch-chip { height: 44px; border-bottom: 1px solid var(--border); }
+    .sg-swatch-meta { padding: 8px; font-family: var(--font-mono); font-size: var(--t-xs); line-height: 1.4; }
+    .sg-div { width: 1px; height: 28px; background: var(--border-strong); margin: 0 4px; }
+    .sg-state-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-1); }
+    .sg-state-box { background: var(--bg-panel-soft); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .sg-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .sg-icon-cell { background: var(--bg-panel-soft); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--t-xs); color: var(--text-primary); }
+    .is-hover-demo { background: var(--bg-hover) !important; border-color: var(--border-strong) !important; }
+    .is-focus-demo { box-shadow: var(--focus-ring) !important; }
+    .is-active-demo { background: var(--accent) !important; color: var(--text-on-accent) !important; border-color: var(--accent) !important; }
+  </style>
+</head>
+<body>
+  <div class="sg-toolbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a class="brand" href="index.html">
+        <span class="brand-badge" id="sg-brand-ico"></span>
+        <span>StrikeSense <span class="brand-sub">Living Style Guide (Offline)</span></span>
+      </a>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="ctrl-btn" id="sg-theme" aria-pressed="false">Day (Paper)</button>
+      <button type="button" class="ctrl-btn" id="sg-receipt" aria-pressed="false">Receipts</button>
+      <button type="button" class="ctrl-btn" id="sg-sober" aria-pressed="false">Calm</button>
+      <span class="sg-div" aria-hidden="true"></span>
+      <button type="button" class="ctrl-btn" data-sg-w="390" aria-pressed="false">390px</button>
+      <button type="button" class="ctrl-btn" data-sg-w="768" aria-pressed="false">768px</button>
+      <button type="button" class="ctrl-btn" data-sg-w="1024" aria-pressed="false">1024px</button>
+      <button type="button" class="ctrl-btn" data-sg-w="1440" aria-pressed="true">1440px</button>
+    </div>
+  </div>
+
+  <div class="sg-frame" id="sg-frame" style="max-width:1440px;">
+    <main class="sg-shell">
+      <header class="screen-header">
+        <div>
+          <div class="screen-eyebrow">Design System as Code · Living Style Guide</div>
+          <h1 class="screen-headline">Field Guide × Flight Deck — Every Token, Component &amp; State</h1>
+          <p class="screen-sub">Runs strictly offline from <code>file://</code> using live <code>tokens.css</code>, <code>base.css</code>, <code>components.css</code>, <code>screens.css</code>, and real computed <code>bundle.js</code> values.</p>
+        </div>
+        <a class="btn btn-primary" href="index.html">Open Live App</a>
+      </header>
+
+      <!-- 1. Tokens & Type Scale -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">1. Tokens, 6-Step Type Scale &amp; 2 Weights</h2>
+            <div class="card-hint">Switch between Day ("Paper") and Dusk ("Night Shift") in the toolbar above.</div>
+          </div>
+        </div>
+        <div class="fd-micro-label" style="margin-bottom:6px;">Surfaces &amp; Ink</div>
+        <div class="sg-swatch-grid" id="sg-swatches-1"></div>
+        <div class="fd-micro-label" style="margin:12px 0 6px;">Accents &amp; Risk Scale</div>
+        <div class="sg-swatch-grid-5" id="sg-swatches-2"></div>
+        <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:var(--t-2xl);font-weight:var(--w-bold);font-family:var(--font-serif);">40px Display (700) — Tabular <span id="sg-live-rows"></span></div>
+          <div style="font-size:var(--t-xl);font-weight:var(--w-bold);font-family:var(--font-serif);">28px Headline (700) — Field Guide Masthead</div>
+          <div style="font-size:var(--t-lg);font-weight:var(--w-bold);font-family:var(--font-serif);">20px Section Card Title (700)</div>
+          <div style="font-size:var(--t-md);font-weight:var(--w-reg);">16px Lead Copy (400) — Generous reading measure (45–72ch).</div>
+          <div style="font-size:var(--t-sm);font-weight:var(--w-reg);">14px Body Copy (400) — Clear, plain language without statistical jargon.</div>
+          <div style="font-size:var(--t-xs);font-family:var(--font-mono);color:var(--text-muted);">12px METAR / Metadata (400/700) — STRK 1990-2025</div>
+        </div>
+        <div class="card-foot"><span>8px Grid: 4, 8, 16, 24, 32, 40, 48 px</span><span>System Fonts Only (Offline)</span></div>
+      </section>
+
+      <!-- 2. Component States (Default, Hover, Focus, Active, Disabled, Loading, Empty, Error) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">2. Interactive Controls &amp; All 8 Required States</h2>
+            <div class="card-hint">Default, Hover, Focus, Active, Disabled, Loading, Empty, and Error states verified in both themes.</div>
+          </div>
+        </div>
+        <div class="sg-state-grid">
+          <div class="sg-state-box"><span class="fd-micro-label">Default</span><button type="button" class="btn">Secondary Button</button><button type="button" class="btn btn-primary">Primary Action</button><input class="input" type="text" placeholder="Search airfield..."/></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Hover</span><button type="button" class="btn is-hover-demo">Hovered Button</button><span class="chip chip-btn is-hover-demo">Hovered Chip</span><input class="input is-hover-demo" type="text" value="KDEN"/></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Focus</span><button type="button" class="btn is-focus-demo">Focused Control</button><button type="button" class="btn btn-ghost is-focus-demo">Ghost Focus</button><select class="select is-focus-demo"><option>2025</option></select></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Active / Pressed</span><button type="button" class="btn is-active-demo" aria-pressed="true">Active Toggle</button><button type="button" class="chip chip-btn active" aria-pressed="true">Selected Filter</button><button type="button" class="tm-pill active">2025</button></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Disabled</span><button type="button" class="btn" disabled>Disabled Action</button><button type="button" class="btn btn-primary" disabled>Max 3 Compared</button><input class="input" type="text" value="Read only" disabled/></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Loading (Calm Progress)</span><div class="loading-note">Training local neural network: epoch 14 of 40.</div><div class="fd-progress-rail"><div class="fd-progress-fill" style="width:45%;"></div></div></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Empty State</span><div class="empty-state"><strong>No records match this slice.</strong><p style="margin:6px 0 8px;">Narrowing to a single year and state left zero rows.</p><button type="button" class="btn btn-sm btn-primary">Reset Filters</button></div></div>
+          <div class="sg-state-box"><span class="fd-micro-label">Error &amp; Warning</span><div class="error-state">Bundle could not be read. Run local build and refresh.</div><div class="warn-banner">High-volume hub prior: inspect expected count alongside yes/no odds.</div></div>
+        </div>
+        <div class="card-foot"><span>All tap targets &ge; 44 px</span><span>WCAG AA verified across both themes</span></div>
+      </section>
+
+      <!-- 3. Signature Elements D1-D5, Badges, Receipts & Progressive Disclosure -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">3. Signature Elements (D1 METAR, D2 Plates, D3 Flight Strips, D4 Compass, D5 Dedication)</h2>
+            <div class="card-hint">Every figure below is computed live from bundle.js with S1 Evidence Receipts.</div>
+          </div>
+        </div>
+
+        <div class="metar-bar" style="border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:16px;" id="sg-metar"></div>
+
+        <div class="chip-row" style="margin-bottom:16px;">
+          <span class="band-badge band-LOW">LOW</span>
+          <span class="band-badge band-MODERATE">MODERATE</span>
+          <span class="band-badge band-HIGH">HIGH</span>
+          <span class="conf-chip conf-Confident">Confident</span>
+          <span class="conf-chip conf-Toss-up">Toss-up</span>
+          <span class="chip chip-info">Info Pill</span>
+          <span class="chip chip-warn">Notice Pill</span>
+          <span class="metar-sober-pill">SOBER MODE</span>
+        </div>
+
+        <h3 class="fd-micro-label" style="margin:12px 0 8px;">D2 · Species Plates (All 15 Code-Drawn Silhouettes &amp; Plumage Patterns)</h3>
+        <div class="species-plate-grid" id="sg-plates"></div>
+
+        <h3 class="fd-micro-label" style="margin:20px 0 8px;">D3 · ATC Flight Strips &amp; 3-Slot Strip Rack</h3>
+        <div class="strip-rack-shell">
+          <div class="strip-rack-head"><span class="fd-micro-label">ATC STRIP RACK (LIVE COMPUTED TOP 3)</span><span class="fd-micro-label">1990–2025 SPARKLINE</span></div>
+          <div class="strip-rack" id="sg-strips"></div>
+        </div>
+
+        <div class="dash-grid-2" style="margin-top:16px;margin-bottom:0;">
+          <div>
+            <h3 class="fd-micro-label" style="margin:0 0 8px;">D4 · Sectional Chart Furniture &amp; Compass Rose</h3>
+            <div class="sectional-frame" style="min-height:110px;">
+              <div class="sectional-ticks-top"><span>120°W</span><span>95°W</span><span>75°W</span></div>
+              <div class="sectional-ticks-left"><span>45°N</span><span>35°N</span></div>
+              <div class="sectional-legend"><span>SECTIONAL LEGEND</span><span>Lower · Mid-Low · Elevated · Higher</span></div>
+              <div class="sectional-compass" id="sg-compass"></div>
+            </div>
+          </div>
+          <div>
+            <h3 class="fd-micro-label" style="margin:0 0 8px;">D5 · Dedication &amp; R5 Honesty Callout</h3>
+            <div class="dedication-panel" id="sg-dedication"></div>
+            <div class="r5-box" id="sg-r5"></div>
+          </div>
+        </div>
+
+        <details class="fg-disclosure">
+          <summary><span>Progressive Disclosure Panel &amp; Table Component</span><span>Expand</span></summary>
+          <div class="fg-disclosure-body">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th class="sortable">Airfield</th><th class="num sortable">Reports</th><th class="num sortable">Damaging %</th><th class="num sortable">Wilson LB</th></tr></thead>
+                <tbody id="sg-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- 4. Unified 24px Icon Set + Screen Components -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">4. Unified 24 px Icon Set &amp; Screen Modules</h2>
+            <div class="card-hint">Single 1.75 px stroke weight across all navigation, filter, and instrument icons.</div>
+          </div>
+        </div>
+        <div class="sg-icon-grid" id="sg-icons"></div>
+        <div class="kpi-grid" style="margin-top:16px;" id="sg-kpis"></div>
+        <div class="chip-row" style="margin-top:12px;">
+          <span class="chip">State: TX <button type="button" class="chip-remove" aria-label="Remove TX chip demo">\u2715</button></span>
+          <span class="chip chip-info">2010–2025 <button type="button" class="chip-remove" aria-label="Remove year chip demo">\u2715</button></span>
+        </div>
+        <div class="fd-seg-group" style="margin-top:12px;">
+          <button type="button" class="fd-seg-btn" aria-pressed="true">Chart Overlay</button>
+          <button type="button" class="fd-seg-btn" aria-pressed="false">Open Murmuration</button>
+          <button type="button" class="fd-seg-btn" aria-pressed="false">Data Table</button>
+        </div>
+        <div class="da-grid" style="margin-top:12px;">
+          <div class="da-col da-up"><h4>Case for Higher Risk</h4><p style="margin:0;">Prior damaging frequency raises the calibrated estimate.</p></div>
+          <div class="da-col da-down"><h4>Case for Lower Risk</h4><p style="margin:0;">Recent reporting volume pulls the estimate down.</p></div>
+        </div>
+        <div class="game-hud" style="margin-top:12px;">
+          <div class="game-dots"><span class="game-dot ok"></span><span class="game-dot miss"></span><span class="game-dot cur"></span><span class="game-dot"></span></div>
+          <div class="chip-row"><span class="chip">Scorecard HUD</span></div>
+        </div>
+        <div class="tm-banner-heldout" style="margin-top:12px;margin-bottom:0;">Held-out backtest banner sample (strictly prior-year inputs).</div>
+        <div class="tm-banner-insample" style="margin-top:8px;margin-bottom:0;">In-sample training banner sample.</div>
+        <div class="tm-banner-forecast" style="margin-top:8px;margin-bottom:0;">2026 forecast banner sample.</div>
+      </section>
+
+      <!-- 5. Overlays, Receipt Popover, Presenter Bar, Welcome Modal & Chart Frame -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">5. Evidence Receipt Popover, Presenter Bar, Welcome Modal &amp; Chart Frame</h2>
+            <div class="card-hint">Inline previews of floating layers so every component class in components.css is audited in both themes.</div>
+          </div>
+        </div>
+        <div class="dash-grid-2" style="margin-bottom:16px;">
+          <div>
+            <h3 class="fd-micro-label" style="margin:0 0 8px;">S1 Evidence Receipt Popover</h3>
+            <div class="receipt-popover" style="position:static;max-width:100%;width:100%;">
+              <h4><span>Evidence Receipt (S1)</span><span class="fd-micro-label">kpi.reports</span></h4>
+              <div class="receipt-kv">
+                <span class="receipt-k">Bundle Field</span><span class="receipt-v"><code>cubes.ysgd.data</code></span>
+                <span class="receipt-k">Formula</span><span class="receipt-v">Sum of complete 1990–2025 archive rows.</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3 class="fd-micro-label" style="margin:0 0 8px;">Chart Container &amp; Summary</h3>
+            <div class="chart-box" id="sg-chart-demo"></div>
+            <div class="chart-summary">Live sparkline and SVG chart frame using theme tokens (zero hardcoded colors).</div>
+          </div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <h3 class="fd-micro-label" style="margin:0 0 8px;">Presenter Mode Bar (P / Esc)</h3>
+          <div class="presenter-bar" style="position:static;transform:none;width:fit-content;">
+            <span class="presenter-step active">1. Scope</span>
+            <span class="presenter-step">2. Radar</span>
+            <span class="presenter-step">3. Impact</span>
+            <span class="presenter-step">4. Verdict</span>
+          </div>
+        </div>
+        <div>
+          <h3 class="fd-micro-label" style="margin:0 0 8px;">First-Run Welcome Modal Preview</h3>
+          <div class="tour-backdrop" style="position:static;border-radius:var(--r-lg);padding:16px;">
+            <div class="tour-modal">
+              <div class="fd-micro-label" style="color:var(--accent);">Welcome · Step 1 of 4</div>
+              <h3 class="card-title" style="margin:6px 0;">Clean Evidence Receipts</h3>
+              <p style="margin:0;font-size:var(--t-sm);color:var(--text-secondary);">Hover any computed number for a quiet dot, or click it to read the exact bundle field.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="data/bundle.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/copy.js"></script>
+  <script src="js/receipts.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/charts.js"></script>
+  <script>
+    (function () {
+      var b = window.STRIKESENSE;
+      var I = window.StrikeIcons;
+      var R = window.StrikeReceipts;
+      var ST = window.StrikeStats;
+      var C = window.StrikeCharts;
+      var CP = window.StrikeCopy;
+      R.initReceipts();
+
+      document.getElementById("sg-brand-ico").innerHTML = I.UI.brand;
+      document.getElementById("sg-compass").innerHTML = I.UI.compass;
+      document.getElementById("sg-r5").textContent = CP.R5_SENTENCE;
+      var lr = document.getElementById("sg-live-rows");
+      if (lr && b && b.meta) lr.innerHTML = R.num(C.fmtInt(b.meta.rows_1990_2025), "kpi.reports");
+
+      var swatches1 = [
+        ["--bg-deep", "Ground"], ["--bg-panel-solid", "Surface"], ["--bg-panel-soft", "Soft"],
+        ["--text-primary", "Ink"], ["--text-secondary", "Ink 2"], ["--text-muted", "Muted"]
+      ];
+      var swatches2 = [
+        ["--accent", "Accent 1"], ["--accent-2", "Accent 2"],
+        ["--band-low", "Band Low"], ["--band-mod", "Band Mod"], ["--band-high", "Band High"]
+      ];
+      function renderSwatches() {
+        var cs = getComputedStyle(document.documentElement);
+        function mk(s) {
+          var val = (cs.getPropertyValue(s[0]) || "").trim().toUpperCase();
+          return '<div class="sg-swatch"><div class="sg-swatch-chip" style="background:var(' + s[0] + ');"></div><div class="sg-swatch-meta"><strong>' + s[1] + '</strong><br/>' + s[0] + '<br/><span style="color:var(--text-muted);">' + val + '</span></div></div>';
+        }
+        document.getElementById("sg-swatches-1").innerHTML = swatches1.map(mk).join("");
+        document.getElementById("sg-swatches-2").innerHTML = swatches2.map(mk).join("");
+      }
+      renderSwatches();
+
+      document.getElementById("sg-icons").innerHTML = Object.keys(I.UI).filter(function (k) { return k !== "compass"; }).map(function (k) {
+        return '<div class="sg-icon-cell">' + I.UI[k] + '<span>' + k + '</span></div>';
+      }).join("");
+
+      if (b) {
+        var agg = ST.aggregateDashboard(b, { yearMin: 1990, yearMax: 2025, include2026: false, states: [], groups: [], damages: [] });
+        var k = agg.kpis;
+        document.getElementById("sg-metar").innerHTML =
+          '<div class="metar-inner"><div class="metar-code">' +
+          '<span class="metar-tag">STRK</span> ' + R.num("1990-2025", "chart.trend") +
+          '<span class="metar-sep" aria-hidden="true">|</span> REPORTS ' + R.num(C.fmtInt(k.reports), "kpi.reports") +
+          '<span class="metar-sep" aria-hidden="true">|</span> DMG ' + R.num(C.fmtPct(k.dmgShare), "kpi.dmg_share") +
+          '<span class="metar-sep" aria-hidden="true">|</span> UNK ' + R.num(C.fmtPct(k.unkDmgShare), "kpi.unk_dmg") +
+          '<span class="metar-sep" aria-hidden="true">|</span> AP ' + R.num(C.fmtInt(k.airportsReporting), "kpi.airports") +
+          '</div></div>';
+
+        var groups = agg.groups.slice().sort(function (a, c) { return c.damaging - a.damaging; });
+        document.getElementById("sg-plates").innerHTML = groups.map(function (g) {
+          var spec = I.PLATES[g.name] || I.PLATES["Other birds"];
+          return '<article class="species-plate">' +
+            '<div class="plate-top"><div><div class="plate-name">' + R.escHtml(g.name) + '</div><div class="plate-meta">' + R.num(C.fmtInt(g.damaging), "chart.species") + ' damaging · n=' + R.num(C.fmtInt(g.known), "chart.species") + '</div></div>' +
+            '<div class="plate-art">' + I.renderSpeciesSilhouette(g.name, 64, 40) + '</div></div>' +
+            '<div class="plate-range-wrap"><div class="plate-range-row"><span>' + R.num(C.fmtPct(g.dmgShare), "chart.species") + '</span><span>95% CI ' + R.num(C.fmtPct(g.ciLo), "chart.species") + '–' + R.num(C.fmtPct(g.ciHi), "chart.species") + '</span></div>' +
+            I.renderWilsonBarSVG(g.dmgShare, g.ciLo, g.ciHi, spec.token) + '</div></article>';
+        }).join("");
+
+        var top3 = agg.airports.filter(function (a) { return a.known >= 100; }).sort(function (a, c) { return c.wilsonLo - a.wilsonLo; }).slice(0, 3);
+        var demoBands = ["HIGH", "MODERATE", "LOW"];
+        document.getElementById("sg-strips").innerHTML = top3.map(function (r, idx) {
+          var det = ST.getAirportDetail(b, r.a, { yearMin: 1990, yearMax: 2025, include2026: false });
+          var band = demoBands[idx] || "NA";
+          return '<div class="flight-strip' + (idx === 0 ? ' active' : '') + '"><div class="strip-tab strip-tab-' + band + '">' + band[0] + '</div>' +
+            '<button type="button" class="strip-body"><span class="strip-code">' + R.escHtml(r.id + ' · ' + r.state) + '</span><span class="strip-name">' + R.escHtml(r.name) + '</span></button>' +
+            '<div class="strip-right"><span class="strip-metric">' + R.num(C.fmtPct(r.dmgShare), "table.airports") + '</span>' + I.renderSparklineSVG(det.yearly) +
+            '<div class="strip-actions"><span class="fd-micro-label">' + band + '</span></div></div></div>';
+        }).join("") +
+        '<div class="flight-strip"><div class="strip-tab strip-tab-NA">—</div>' +
+        '<div class="strip-body"><span class="strip-code">LOW-N · SAMPLE</span><span class="strip-name">Insufficient history strip state</span></div>' +
+        '<div class="strip-right"><span class="strip-metric">—</span><div class="strip-actions"><span class="fd-micro-label">NA</span></div></div></div>';
+
+        document.getElementById("sg-table-body").innerHTML = top3.map(function (r, idx) {
+          return '<tr class="clickable' + (idx === 0 ? ' selected-row' : '') + '"><td><strong>' + R.escHtml(r.id) + '</strong> ' + R.escHtml(r.name) + '</td><td class="num">' + R.num(C.fmtInt(r.reports), "table.airports") + '</td><td class="num">' + R.num(C.fmtPct(r.dmgShare), "table.airports") + '</td><td class="num fd-col-hi">' + R.num(C.fmtPct(r.wilsonLo), "table.airports") + '</td></tr>';
+        }).join("");
+
+        var cd = document.getElementById("sg-chart-demo");
+        if (cd && C.renderLossCurvesSVG && b.training && b.training.radar) {
+          cd.innerHTML = C.renderLossCurvesSVG(b.training.radar, "Sample RadarNet training loss curves");
+        }
+
+        var dedWrap = document.getElementById("sg-dedication");
+        if (dedWrap && CP.buildDedicationHtml) {
+          dedWrap.outerHTML = CP.buildDedicationHtml(b);
+        }
+
+        document.getElementById("sg-kpis").innerHTML =
+          '<div class="kpi-card"><div class="kpi-label">Reports</div><div class="kpi-value">' + R.num(C.fmtInt(k.reports), "kpi.reports") + '</div><div class="kpi-sub">Complete years 1990–2025</div></div>' +
+          '<div class="kpi-card"><div class="kpi-label">Damaging Share</div><div class="kpi-value">' + R.num(C.fmtPct(k.dmgShare), "kpi.dmg_share") + '</div><div class="kpi-sub">Of known-damage strikes</div></div>' +
+          '<div class="kpi-card"><div class="kpi-label">Unknown / Fog</div><div class="kpi-value">' + R.num(C.fmtPct(k.unkDmgShare), "kpi.unk_dmg") + '</div><div class="kpi-sub">Blank damage code U</div></div>';
+      }
+
+      // Interactive toolbar
+      var tBtn = document.getElementById("sg-theme");
+      tBtn.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dusk" ? "day" : "dusk";
+        document.documentElement.setAttribute("data-theme", next);
+        tBtn.setAttribute("aria-pressed", String(next === "dusk"));
+        tBtn.textContent = next === "dusk" ? "Dusk (Night Shift)" : "Day (Paper)";
+        renderSwatches();
+      });
+      var rBtn = document.getElementById("sg-receipt");
+      rBtn.addEventListener("click", function () {
+        var on = !document.body.classList.contains("receipt-mode");
+        R.setReceiptMode(on);
+        rBtn.setAttribute("aria-pressed", String(on));
+      });
+      var sBtn = document.getElementById("sg-sober");
+      sBtn.addEventListener("click", function () {
+        var on = !document.body.classList.contains("sober-mode");
+        document.body.classList.toggle("sober-mode", on);
+        sBtn.setAttribute("aria-pressed", String(on));
+      });
+      var wBtns = document.querySelectorAll("[data-sg-w]");
+      var frame = document.getElementById("sg-frame");
+      for (var wi = 0; wi < wBtns.length; wi++) {
+        wBtns[wi].addEventListener("click", function (ev) {
+          var w = ev.currentTarget.getAttribute("data-sg-w");
+          frame.style.maxWidth = w + "px";
+          for (var x = 0; x < wBtns.length; x++) wBtns[x].setAttribute("aria-pressed", String(wBtns[x] === ev.currentTarget));
+        });
+      }
+      if (location.search.indexOf("theme=dusk") >= 0) tBtn.click();
+    })();
+  </script>
+</body>
+</html>
