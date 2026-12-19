@@ -1,0 +1,5 @@
+# Preserve exact byte-for-byte SHA-256 digests on core data files (Rule R3 / G1 / G15)
+data/*.csv binary
+data/*.gz binary
+*.sh text eol=lf
+*.bat text eol=crlf
