@@ -212,6 +212,7 @@ def evaluate_all(
     radar_res: dict[str, Any],
     impact_data: dict[str, Any],
     impact_res: dict[str, Any],
+    arena_res: dict[str, Any] | None = None,
     verbose: bool = True,
 ) -> dict[str, Any]:
     panel = radar_data["panel"]
@@ -363,7 +364,7 @@ def evaluate_all(
     }
 
     # ---- 3. Write documentation/MODEL_CARD.md purely by code ----
-    write_model_card(loaded, radar_res, impact_res, metrics)
+    write_model_card(loaded, radar_res, impact_res, metrics, arena_res=arena_res)
 
     if verbose:
         d_b0 = rn_baselines["paired_test"]["radarnet_vs_b0"]
@@ -386,6 +387,7 @@ def write_model_card(
     radar_res: dict[str, Any],
     impact_res: dict[str, Any],
     metrics: dict[str, Any],
+    arena_res: dict[str, Any] | None = None,
     out_path: Path | None = None,
 ) -> Path:
     out_p = out_path or (DOC_OUT_DIR / "MODEL_CARD.md")
@@ -503,6 +505,55 @@ def write_model_card(
 
 ## 4. Why Serious Damage (`S` / `D`) Is Descriptive Only (Section 1 & 6.7)
 Among known-damage damaging strikes at known non-Foreign airports, the serious (`S` or `D`) share fell from **`{sd['train_2010_2021_serious_of_damaging']:.2%}`** (`n={sd['train_2010_2021_damaging_n']:,}`, TRAIN `2010–2021`) to **`{sd['test_2024_2025_serious_of_damaging']:.2%}`** (`n={sd['test_2024_2025_damaging_n']:,}`, TEST `2024–2025`), while serious share of all known-damage strikes fell from **`{sd['train_2010_2021_serious_of_known']:.2%}`** to **`{sd['test_2024_2025_serious_of_known']:.2%}`**. Because of this severe temporal coding drift, StrikeSense intentionally refrains from training a predictive serious-damage model and reports serious shares strictly as descriptive statistics with Wilson 95% intervals (`n >= 20`).
+"""
+    if arena_res is not None:
+        ba = arena_res["before_after"]
+        cm = arena_res["count_model"]["metrics"]
+        arena_rows = "\n".join(
+            f"| {'**' + r['label'] + ' ★**' if r['is_champion'] else r['label']} | "
+            f"{r['cv_oof']['all']['pr_auc']:.4f} | {r['valid']['all']['pr_auc']:.4f} | "
+            f"{r['test']['all']['pr_auc']:.4f} {r['test']['all']['pr_auc_ci']} | "
+            f"{r['test']['all']['roc_auc']:.4f} | {r['test']['all']['brier']:.4f} | "
+            f"{r['test']['nontrivial']['pr_auc']:.4f} | {r['test']['small']['pr_auc']:.4f} |"
+            for r in arena_res["leaderboard"]
+        )
+        lift_rows = "\n".join(
+            f"| Top {lr['k_per_year']} / yr ({lr['inspected_total']} total) | {lr['champ_caught']} / {lr['total_damaging_ap_yrs']} ({lr['champ_recall']:.1%}) | "
+            f"{lr['b0_caught']} ({lr['b0_recall']:.1%}) | {lr['extra_vs_b0']:+d} | {lr['lift_vs_random']:.2f}x |"
+            for lr in arena_res["lift"]["test"]
+        )
+        md += f"""
+---
+
+## 5. v4 Model Arena, Slice Report & Expected Damaging Count (AI-1, AI-2, AI-3)
+
+> **{arena_res['champion_rule']}**
+
+- **Frozen Champion (selected strictly from CV-OOF + VALID, zero TEST peeking):** **`{arena_res['champion_key']}`** ({arena_res['champion_label']})
+- **Honest Verdict vs Logistic Regression (Gate G17):** {arena_res['logreg_verdict']}
+
+### Before (v3 20-Feature MLP) vs After (v4 45-Feature Champion `{arena_res['champion_key']}`)
+| Evaluation Split & Slice | Old v3 (`MLP_v3_20`) PR-AUC | New v4 (`{arena_res['champion_key']}`) PR-AUC | Old ROC-AUC | New ROC-AUC | Old Brier | New Brier |
+|---|---:|---:|---:|---:|---:|---:|
+| VALID (2022–23) — All | {ba['old_valid']['pr_auc']:.4f} | **{ba['new_valid']['pr_auc']:.4f}** | {ba['old_valid']['roc_auc']:.4f} | **{ba['new_valid']['roc_auc']:.4f}** | {ba['old_valid']['brier']:.4f} | **{ba['new_valid']['brier']:.4f}** |
+| TEST (2024–25) — All (`n=496`) | {ba['old_test_all']['pr_auc']:.4f} | **{ba['new_test_all']['pr_auc']:.4f}** | {ba['old_test_all']['roc_auc']:.4f} | **{ba['new_test_all']['roc_auc']:.4f}** | {ba['old_test_all']['brier']:.4f} | **{ba['new_test_all']['brier']:.4f}** |
+| TEST (2024–25) — Non-Trivial (`b0 in [0.15, 0.85]`) | {ba['old_test_nontrivial']['pr_auc']:.4f} | **{ba['new_test_nontrivial']['pr_auc']:.4f}** | {ba['old_test_nontrivial']['roc_auc']:.4f} | **{ba['new_test_nontrivial']['roc_auc']:.4f}** | {ba['old_test_nontrivial']['brier']:.4f} | **{ba['new_test_nontrivial']['brier']:.4f}** |
+| TEST (2024–25) — Small Airports (`< TRAIN median`) | {ba['old_test_small']['pr_auc']:.4f} | **{ba['new_test_small']['pr_auc']:.4f}** | {ba['old_test_small']['roc_auc']:.4f} | **{ba['new_test_small']['roc_auc']:.4f}** | {ba['old_test_small']['brier']:.4f} | **{ba['new_test_small']['brier']:.4f}** |
+
+### Full Model Arena Leaderboard (CV-OOF `2016–2021`, VALID `2022–2023`, Frozen Single-Shot TEST `2024–2025`)
+| Contender | CV PR-AUC | VALID PR-AUC | TEST All PR-AUC [95% CI] | TEST ROC | TEST Brier | Non-Trivial PR | Small PR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+{arena_rows}
+
+### Top-k Airport Inspection Lift on Held-Out TEST (2024–2025)
+| Inspection Budget | Champion Caught (Recall) | B0 Prior Caught | Extra vs B0 | Lift vs Random |
+|---|---:|---:|---:|---:|
+{lift_rows}
+
+### AI-3 Expected Damaging Strike Count Model (`CountNet`, Champion: `{cm['champion_key']}`)
+- **CV-OOF Poisson Deviance:** `Poisson HGB = {cm['cv_hgb_deviance']:.4f}` vs `Poisson GLM = {cm['cv_pglm_deviance']:.4f}` (selected `{cm['champion_key']}` strictly without TEST).
+- **TEST (2024–2025) Count Scores:** Champion Deviance **`{cm['test']['countnet']['poisson_deviance']:.4f}`**, MAE **`{cm['test']['countnet']['mae']:.4f}`**, RMSE **`{cm['test']['countnet']['rmse']:.4f}`** (vs Prior Mean Deviance `{cm['test']['prior_mean']['poisson_deviance']:.4f}`, Last-Year `{cm['test']['last_year']['poisson_deviance']:.4f}`, Poisson HGB `{cm['test']['poisson_hgb']['poisson_deviance']:.4f}`, Poisson GLM `{cm['test']['poisson_glm']['poisson_deviance']:.4f}`).
+- **VALID 90% Split-Conformal Count Interval (`q={cm['conformal']['q']:.4f}`):** TEST empirical coverage **`{cm['conformal']['test_coverage']:.1%}`** with mean interval width **`{cm['conformal']['test_mean_width']:.2f}`** damaging strikes.
 """
     out_p.write_text(md, encoding="utf-8")
     return out_p

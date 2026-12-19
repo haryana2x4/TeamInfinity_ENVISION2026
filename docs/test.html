@@ -15,8 +15,8 @@
 </head>
 <body>
   <div class="box">
-    <h1>StrikeSense Browser Parity Test (Gate G6)</h1>
-    <div id="status">Running 400 JS vs Python parity assertions...</div>
+    <h1>StrikeSense Browser Parity Test (Gates G6 &amp; G18)</h1>
+    <div id="status">Running 1,000 JS vs Python parity assertions (RadarNet v3, ImpactNet, Champion v4, CountNet &amp; HGB Trees)...</div>
     <pre id="details"></pre>
     <p><a href="index.html" style="color:#56B4E9;">&larr; Back to StrikeSense App</a></p>
   </div>
@@ -41,7 +41,7 @@
       var allOk = res.pass && cubeOk;
       window.STRIKESENSE_PARITY_RESULT = { parity: res, cubeOk: cubeOk, allOk: allOk, elapsedMs: dt };
       stEl.innerHTML = allOk
-        ? '<span class="pass">PASS — All 400 neural-network parity vectors &amp; cube reconciliation checks passed in ' + dt.toFixed(1) + ' ms.</span>'
+        ? '<span class="pass">PASS — All ' + res.totalVectors + ' parity vectors (G6 &le;1e-4, G18 Champion/Count/Trees &le;1e-5) &amp; cube checks passed in ' + dt.toFixed(1) + ' ms.</span>'
         : '<span class="fail">FAIL — Parity or cube mismatch detected.</span>';
       detEl.textContent = JSON.stringify(window.STRIKESENSE_PARITY_RESULT, null, 2);
     })();

@@ -159,6 +159,30 @@ def run_mutation_suite() -> dict:
             caught, by = True, str(e)
         cases.append({"id": "M6_missing_receipt", "target": "prov['kpi.reports']", "mutation": "Delete provenance key", "caught": caught, "caught_by": by})
 
+        # M7: Corrupt one v4 Champion weight (Gate G18)
+        b7 = copy.deepcopy(base_b)
+        b7["arena"]["champion_model"]["logreg_v4"]["w"][0] += 0.35
+        p7 = _write_temp_bundle(b7, tmp_dir, "mut_champ_w.js")
+        caught, by = False, ""
+        try:
+            run_parity_node(p7)
+        except AssertionError:
+            caught, by = True, "CAUGHT: Gate G18 Champion v4 parity test (max_diff > 1e-5)"
+        cases.append({"id": "M7_champion_weight", "target": "arena.champion_model.logreg_v4.w[0]", "mutation": "+0.35", "caught": caught, "caught_by": by})
+
+        # M8: Corrupt one HGB tree leaf value (Gate G18)
+        b8 = copy.deepcopy(base_b)
+        tr0 = b8["arena"]["champion_model"]["hgb_v4"]["exported"]["trees"][0]
+        leaf_idx = tr0["f"].index(-1)
+        tr0["v"][leaf_idx] += 0.25
+        p8 = _write_temp_bundle(b8, tmp_dir, "mut_hgb_leaf.js")
+        caught, by = False, ""
+        try:
+            run_parity_node(p8)
+        except AssertionError:
+            caught, by = True, "CAUGHT: Gate G18 HGB tree parity test (max_diff > 1e-5)"
+        cases.append({"id": "M8_hgb_tree_leaf", "target": "arena.champion_model.hgb_v4.trees[0].leaf", "mutation": "+0.25", "caught": caught, "caught_by": by})
+
     # Verify the real bundle was NEVER modified during mutation runs
     assert real_bundle_path.read_bytes() == real_sha_before, "Real bundle was touched during mutation test!"
 

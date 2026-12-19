@@ -1,8 +1,11 @@
 /* ==========================================================================
-   StrikeSense PS08 — Radar Screen (docs/js/radar.js)
-   Live RadarNet 5-MLP inference, S2 Fog of the Unknown, S3 Time Machine
-   (2000–2026, in-sample vs held-out vs 2026 forecast), S4 Devil's Advocate,
-   Occlusion "Why" bars, What-If (approx), History chart, Priorities & R5.
+   StrikeSense PS08 (v4 CRUSH Edition) — Radar Screen (docs/js/radar.js)
+   - Runs frozen v4 Champion (B2_logreg_v4) + AI-3 Poisson CountNet in browser
+   - Murmuration "radar" US Tile Map formation with orbiting risk sub-flock
+   - AI-2 Saturation context: Rank among 248, Surprise vs own history, Lift vs
+     prior, and honest templated note for near-certain large hubs
+   - S2 Fog of the Unknown, S3 Time Machine (2000-2026), S4 Devil's Advocate
+     (6 disjoint v4 feature families), and live Probability + Count What-If!
    ========================================================================== */
 (function (root) {
   "use strict";
@@ -23,8 +26,10 @@
     }
     var ap = airports[apIdx];
     var year = st.radar.year || 2025;
+    var hasArena = Boolean(bundle.arena);
+    var champName = hasArena ? bundle.arena.champion_key : "RadarNet";
 
-    // Build searchable airport dropdown options (all known non-FN airports so ineligible can be tested!)
+    // Build searchable airport dropdown options (includes ineligible airports to verify guard!)
     var apOptionsHtml = "";
     for (var i = 0; i < airports.length; i++) {
       var a = airports[i];
@@ -35,7 +40,6 @@
         "</option>";
     }
 
-    // Quick-pick year buttons (2022–2026) + S3 Time Machine slider (2000–2026)
     var quickYears = [2022, 2023, 2024, 2025, 2026];
     var quickHtml = "";
     for (var qi = 0; qi < quickYears.length; qi++) {
@@ -47,12 +51,12 @@
     }
 
     var controlsHtml =
-      '<div class="card card-enter" style="margin-bottom:16px;">' +
+      '<div class="card card-enter" style="margin-bottom:14px;">' +
       '<div class="radar-controls" style="margin-bottom:0;">' +
       '<div class="filter-group">' +
       '<label class="filter-label" for="radar-ap-search">Airport (search ICAO or name — includes ineligible airports to test guard)</label>' +
-      '<input id="radar-ap-search" class="input" type="search" placeholder="Filter list by code or city (e.g. KDEN, KABQ, KLCK)..." style="margin-bottom:6px;"/>' +
-      '<select id="radar-ap-select" class="select" aria-label="Select airport for RadarNet">' + apOptionsHtml + "</select>" +
+      '<input id="radar-ap-search" class="input" type="search" placeholder="Filter by code or city (e.g. KDEN, KABQ, KLCK)..." style="margin-bottom:6px;"/>' +
+      '<select id="radar-ap-select" class="select" aria-label="Select airport for Radar">' + apOptionsHtml + "</select>" +
       "</div>" +
       '<div class="tm-scrubber">' +
       '<label class="filter-label" for="radar-tm-slider">S3 Time Machine Year Scrubber (2000–2026 — inputs strictly &le; year&minus;1)</label>' +
@@ -69,6 +73,9 @@
     // Handle INSUFFICIENT HISTORY cleanly for ineligible airports (no probability shown!)
     if (!ap.eligible) {
       root.StrikeSky.setSkyState({
+        formation: "radar",
+        stateCode: ap.state,
+        airportId: ap.id,
         prob: 0.2,
         band: "LOW",
         haze: Math.min(1, (ap.unkd_share + ap.unks_share) * 0.6 + 0.2),
@@ -77,9 +84,9 @@
           R.num(C.fmtPct(ap.unkd_share), "sky.haze", ap.n_all + " reports at " + ap.id) +
           " blank damage and " +
           R.num(C.fmtPct(ap.unks_share), "sky.haze", ap.n_all + " reports at " + ap.id) +
-          " unknown species (insufficient history for RadarNet).",
+          " unknown species (insufficient history for modelling).",
       });
-      root.StrikeMascot.updateMascot("LOW", esc(ap.id) + " has fewer than the minimum training reports, so RadarNet honestly refuses to guess.");
+      root.StrikeMascot.updateMascot("LOW", esc(ap.id) + " has fewer than the minimum training reports, so StrikeSense refuses to guess.");
 
       container.innerHTML =
         controlsHtml +
@@ -88,15 +95,15 @@
         "<p><strong>" + esc(ap.id + " — " + ap.name + " (" + ap.state + ")") + "</strong> has " +
         R.num(C.fmtInt(ap.n_all), "meta.audit", "Total historical reports at " + ap.id) +
         " total reports and is outside the " +
-        R.num(String(bundle.radar.eligible.length), "meta.audit", "Eligible RadarNet airports (>=100 reports in 2000–2021)") +
-        " eligible airports with at least 100 reports during TRAIN (2000–2021). RadarNet does not output a probability for airports with insufficient history.</p>" +
+        R.num(String(bundle.radar.eligible.length), "meta.audit", "Eligible airports (>=100 reports in 2000–2021)") +
+        " eligible airports with at least 100 reports during TRAIN (2000–2021). StrikeSense never outputs an unsupported probability or count estimate for airports with insufficient history.</p>" +
         '<div class="r5-box">' + esc(CP.R5_SENTENCE) + "</div>" +
         "</div>";
       wireRadarControls(container, bundle, st, rerender);
       return;
     }
 
-    // ---- Eligible Airport: Run REAL 5-MLP RadarNet Inference in Browser ----
+    // ---- Eligible Airport: Run REAL v4 Champion + Poisson CountNet Inference in Browser ----
     var pred = AI.predictRadarAirportYear(bundle, apIdx, year);
     var baseNL1 = Math.round(Math.expm1(pred.xLog[0]));
     var baseDL1 = Math.round(Math.expm1(pred.xLog[3]));
@@ -107,10 +114,12 @@
     }
 
     var activePred = st.radar.whatIfOn
-      ? AI.predictRadarWhatIf(bundle, pred.xLog, st.radar.whatIfN, st.radar.whatIfD)
+      ? AI.predictRadarWhatIf(bundle, pred.xV4 || pred.xLog, st.radar.whatIfN, st.radar.whatIfD)
       : pred;
 
-    var occ = AI.radarOcclusion(bundle, activePred.xScaled || pred.xScaled, activePred.pCal);
+    var occ = hasArena && (activePred.xV4 || pred.xV4)
+      ? AI.radarOcclusion(bundle, activePred.xV4 || pred.xV4, activePred.pCal, true)
+      : AI.radarOcclusion(bundle, activePred.xScaled || pred.xScaled, activePred.pCal, false);
 
     // Observed TEST band rate lookup
     var bandRow = null;
@@ -121,20 +130,23 @@
       }
     }
 
-    // Update S2 Sky Haze & Mascot
+    // Update Murmuration "radar" US Tile Map formation (orbits selected airport's state!)
     var tossupBoost = activePred.conformal.label === "Toss-up" ? 0.22 : 0.0;
     var hazeDensity = Math.min(0.95, (ap.unkd_share * 0.55 + ap.unks_share * 0.35) + tossupBoost);
     root.StrikeSky.setSkyState({
+      formation: "radar",
+      stateCode: ap.state,
+      airportId: ap.id,
       prob: activePred.pCal,
       band: activePred.band,
       haze: hazeDensity,
       hazeLegendHtml:
-        "Fog of the Unknown (S2): Sky haze reflects <strong>" + esc(ap.id) + "</strong> data uncertainty — " +
+        "Fog of the Unknown (S2): Flock orbits <strong>" + esc(ap.id + " (" + ap.state + ")") + "</strong> · Haze reflects " +
         R.num(C.fmtPct(ap.unkd_share), "sky.haze", ap.n_all + " reports at " + ap.id) +
-        " unknown damage, " +
+        " blank damage &amp; " +
         R.num(C.fmtPct(ap.unks_share), "sky.haze", ap.n_all + " reports at " + ap.id) +
         " unknown species" +
-        (tossupBoost > 0 ? ", plus conformal <strong>Toss-up</strong> state." : "."),
+        (tossupBoost > 0 ? " + conformal <strong>Toss-up</strong>." : "."),
     });
 
     var bandMeta = CP.BAND_META[activePred.band];
@@ -142,11 +154,13 @@
       activePred.band,
       { p: (activePred.pCal * 100).toFixed(1), airport: ap.id, year: year },
       apIdx + year
-    );
+    ).replace(/\bRadarNet\b/g, champName);
+
+    var cntObj = activePred.count || pred.count;
     root.StrikeMascot.updateMascot(
       activePred.band,
-      esc(ap.id) + " (" + year + "): " + R.num(C.fmtPct(activePred.pCal), "radar.prob", "5-MLP RadarNet") +
-      " — conformal status <strong>" + esc(activePred.conformal.label) + "</strong>."
+      esc(ap.id) + " (" + year + "): " + R.num(C.fmtPct(activePred.pCal), "radar.prob", champName) +
+      (cntObj ? " · expected " + R.num(cntObj.expectedCount.toFixed(1), "count.pred") + " damaging strikes." : ".")
     );
 
     // S3 Time Machine Split Banner
@@ -165,14 +179,63 @@
         R.num(C.fmtInt(ap.n_2026_dmg), "radar.outcome", "Partial 2026 damaging rows at " + ap.id) + " damaging; year incomplete).</div>";
     }
 
+    // AI-2 Saturation Context Strip (Rank among 248, Surprise vs own history, Lift vs prior, near-certain note)
+    var surpPP = (pred.surpriseVsHistory * 100);
+    var surpStr = (Math.abs(surpPP) < 0.05 ? "0.0" : (surpPP >= 0 ? "+" : "") + surpPP.toFixed(1)) + " pp";
+    var liftStr = pred.liftVsPrior !== null ? pred.liftVsPrior.toFixed(2) + "x" : "\u2014";
+    var satHtml =
+      '<div class="radar-sat-grid">' +
+      '<div class="radar-sat-cell">' +
+      '<div class="kpi-label">Rank in ' + year + "</div>" +
+      '<div class="radar-sat-val">' + R.num("#" + pred.rankInYear + " / " + pred.totalInYear, "radar.rank", "Sorted by live " + champName + " probability across all 248 airports in " + year) + "</div>" +
+      '<div class="card-hint">Across all eligible US airports</div>' +
+      "</div>" +
+      '<div class="radar-sat-cell">' +
+      '<div class="kpi-label">Surprise vs Own History</div>' +
+      '<div class="radar-sat-val">' + R.num(surpStr, "radar.rank", "Champion p minus airport TRAIN prior (" + C.fmtPct(pred.b0Prior) + ")") + "</div>" +
+      '<div class="card-hint">Own TRAIN prior: ' + R.num(C.fmtPct(pred.b0Prior), "radar.rank") + "</div>" +
+      "</div>" +
+      '<div class="radar-sat-cell">' +
+      '<div class="kpi-label">Lift vs Airport Prior</div>' +
+      '<div class="radar-sat-val">' + R.num(liftStr, "radar.rank", "p_hat / b0_prior") + "</div>" +
+      '<div class="card-hint">' + (pred.isNearCertain ? "Near-certain at this volume" : "Non-trivial signal regime") + "</div>" +
+      "</div>" +
+      "</div>" +
+      (pred.isNearCertain
+        ? '<div class="warn-banner" style="margin-top:8px;padding:8px 12px;border-radius:8px;background:var(--band-mod-bg);border:1px solid var(--band-mod);color:#FFE4A3;font-size:12px;line-height:1.45;">At this airport\u2019s historical traffic volume (prior ' +
+          R.num(C.fmtPct(pred.b0Prior), "radar.rank") +
+          '), at least one reported damaging strike occurs nearly every year; inspect the <strong>expected count</strong> and <strong>rank</strong> below rather than yes/no alone.</div>'
+        : "");
+
+    // AI-3 Expected Damaging Strike Count Readout + 90% Split-Conformal Interval
+    var countBoxHtml = "";
+    if (cntObj) {
+      var cntConfCov = bundle.arena ? bundle.arena.count_model.metrics.conformal.test_coverage : 0.90;
+      countBoxHtml =
+        '<div class="count-panel">' +
+        '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">' +
+        '<span class="kpi-label" style="color:var(--amber-spark);">AI-3 Expected Damaging Strikes (' + year + ")</span>" +
+        '<span class="card-hint">90% Conformal Interval (TEST cov ' + R.num(C.fmtPct(cntConfCov), "count.metrics") + ")</span>" +
+        "</div>" +
+        '<div style="display:flex;align-items:baseline;gap:12px;margin-top:4px;flex-wrap:wrap;">' +
+        '<span style="font-size:var(--t-xl);font-weight:800;color:#FFFFFF;">' +
+        R.num(cntObj.expectedCount.toFixed(1), "count.pred", "Poisson CountNet (" + cntObj.championKey + ")") +
+        "</span>" +
+        '<span style="font-size:13px;color:var(--text-secondary);">strikes · 90% range [' +
+        R.num(cntObj.ciLo.toFixed(1), "count.pred", "VALID split-conformal lower bound") + " – " +
+        R.num(cntObj.ciHi.toFixed(1), "count.pred", "VALID split-conformal upper bound") + "]</span>" +
+        "</div>" +
+        "</div>";
+    }
+
     // Actual outcome box (for 2000-2025) or Partial 2026 note
     var actualHtml = "";
     if (year <= 2025) {
       var actYes = pred.label === 1;
       actualHtml =
-        '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(7,17,36,0.6);border:1px solid var(--border);">' +
-        '<div class="card-hint">Recorded ' + year + ' Outcome (' + (year <= 2021 ? "In-Sample" : "Held-Out Truth") + ")</div>" +
-        '<div style="font-size:16px;font-weight:800;color:' + (actYes ? "#FFC6A5" : "#7CFFD4") + ';">' +
+        '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(7,17,36,0.62);border:1px solid var(--border);">' +
+        '<div class="card-hint">Recorded ' + year + " Outcome (" + (year <= 2021 ? "In-Sample" : "Held-Out Truth") + ")</div>" +
+        '<div style="font-size:15px;font-weight:800;color:' + (actYes ? "#FFC6A5" : "#7CFFD4") + ';">' +
         (actYes ? "YES — Damaging strike reported" : "NO — Zero damaging strikes reported") +
         "</div>" +
         '<div class="card-hint">' +
@@ -189,7 +252,7 @@
         "</div>";
     }
 
-    // S4 DEVIL'S ADVOCATE: 2 families pushing UP most & 2 pushing DOWN most + AI agreement range
+    // S4 DEVIL'S ADVOCATE: 2 families pushing UP most & 2 pushing DOWN most + cross-family agreement
     var pushUp = occ.filter(function (o) { return o.delta > 0.0005; }).sort(function (a, b) { return b.delta - a.delta; }).slice(0, 2);
     var pushDown = occ.filter(function (o) { return o.delta < -0.0005; }).sort(function (a, b) { return a.delta - b.delta; }).slice(0, 2);
 
@@ -209,7 +272,17 @@
         }).join("")
       : "<li>No input family strongly pulls this estimate below the TRAIN-average baseline.</li>";
 
-    // Airport detail & priorities
+    // Cross-family Arena comparison pills (LogReg v4, 5-MLP v4, HGB Trees v4)
+    var famPills = "";
+    if (activePred.perModel) {
+      famPills =
+        '<div class="chip-row" style="margin-top:8px;">' +
+        '<span class="chip">LogReg v4: ' + R.num(C.fmtPct(activePred.perModel.logreg_v4), "arena.leaderboard") + "</span>" +
+        '<span class="chip">5-MLP v4: ' + R.num(C.fmtPct(activePred.perModel.mlp_v4), "arena.leaderboard") + "</span>" +
+        '<span class="chip">HGB Trees v4: ' + R.num(C.fmtPct(activePred.perModel.hgb_v4), "arena.leaderboard") + "</span>" +
+        "</div>";
+    }
+
     var det = ST.getAirportDetail(bundle, apIdx, { yearMin: 1990, yearMax: 2025, include2026: false });
     var prio = ST.computePriorities(bundle, { airportIdx: apIdx });
     var prioHtml = prio.topGroups.map(function (g) {
@@ -225,55 +298,57 @@
       controlsHtml +
       splitBanner +
       '<div class="radar-hero-grid" aria-live="polite">' +
-      // Col 1: Gauge + Band + Conformal
+      // Col 1: Gauge + Band + Conformal + Agreement
       '<div class="card card-enter gauge-wrap"' + cardStyle + ">" +
-      C.renderGaugeSVG(activePred.pCal, activePred.band, st.radar.whatIfOn ? "What-If (Approximate)" : "RadarNet Calibrated p") +
-      '<div class="gauge-big">' + R.num(C.fmtPct(activePred.pCal), st.radar.whatIfOn ? "radar.whatif" : "radar.prob", "5-MLP Platt-calibrated probability") + "</div>" +
+      C.renderGaugeSVG(activePred.pCal, activePred.band, st.radar.whatIfOn ? "What-If (Approximate)" : champName + " Calibrated p") +
+      '<div class="gauge-big">' + R.num(C.fmtPct(activePred.pCal), st.radar.whatIfOn ? "radar.whatif" : "radar.prob", champName + " calibrated probability") + "</div>" +
       '<div class="chip-row" style="justify-content:center;margin-top:10px;">' +
       '<span class="band-badge band-' + activePred.band + '">' + bandMeta.icon + " " + bandMeta.label + "</span>" +
       '<span class="conf-chip conf-' + activePred.conformal.label + '">' +
       R.num(activePred.conformal.label, "radar.conformal", "90% split-conformal set {" + activePred.conformal.set.join(", ") + "}") +
       "</span>" +
       "</div>" +
-      '<div class="card-hint" style="margin-top:8px;">AI agreement across 5 nets: ' +
-      R.num(C.fmtPct(activePred.pMin), "radar.agreement", "Lowest of 5 Platt MLPs") + " to " +
-      R.num(C.fmtPct(activePred.pMax), "radar.agreement", "Highest of 5 Platt MLPs") + "</div>" +
+      '<div class="card-hint" style="margin-top:8px;">Cross-model agreement span: ' +
+      R.num(C.fmtPct(activePred.pMin), "radar.agreement", "Lowest calibrated probability across v4 model families") + " to " +
+      R.num(C.fmtPct(activePred.pMax), "radar.agreement", "Highest calibrated probability across v4 model families") + "</div>" +
       '<div class="card-hint">Observed TEST rate of ' + activePred.band + " band: " +
       R.num(bandRow ? C.fmtPct(bandRow.obs_rate) : "\u2014", "radar.band_obs", bandRow ? bandRow.n + " TEST rows in band" : "") + "</div>" +
       "</div>" +
 
-      // Col 2: Summary + Actual Outcome + R5
+      // Col 2: Airport Summary + AI-2 Saturation Strip + AI-3 Count Box + Actual + R5
       '<div class="card card-enter"' + cardStyle + ">" +
-      '<div class="card-head"><div><h2 class="card-title">' + esc(ap.id + " — " + ap.name) + '</h2><div class="card-hint">' + esc(ap.state + " · Target year " + year) + (st.radar.whatIfOn ? " · What-If mode (approximate)" : "") + "</div></div>" +
+      '<div class="card-head"><div><h2 class="card-title">' + esc(ap.id + " — " + ap.name) + '</h2><div class="card-hint">' + esc(ap.state + " · Target year " + year + " · Active Champion: " + champName) + (st.radar.whatIfOn ? " · What-If mode" : "") + "</div></div>" +
       '<a class="btn btn-sm" href="#sim?a=' + encodeURIComponent(ap.id) + '">Open in Simulator &rarr;</a></div>' +
       "<p style='margin:0 0 8px;'>" + esc(storyLine) + "</p>" +
+      satHtml +
+      countBoxHtml +
       actualHtml +
       '<div class="r5-box">' + esc(CP.R5_SENTENCE) + "</div>" +
       "</div>" +
 
-      // Col 3: S4 DEVIL'S ADVOCATE
+      // Col 3: S4 DEVIL'S ADVOCATE + Arena family pills
       '<div class="card card-enter">' +
-      '<div class="card-head"><div><h3 class="card-title">S4 Devil\u2019s Advocate</h3><div class="card-hint">Every estimate argues against itself via live network occlusion</div></div></div>' +
+      '<div class="card-head"><div><h3 class="card-title">S4 Devil\u2019s Advocate</h3><div class="card-hint">Every estimate argues against itself via live 6-family occlusion</div></div></div>' +
       '<div class="da-grid">' +
       '<div class="da-col da-up"><h4 style="color:#FFC6A5;">Case for Higher Risk</h4><ul style="margin:0;padding-left:16px;font-size:12px;">' + upHtml + "</ul></div>" +
       '<div class="da-col da-down"><h4 style="color:#7CFFD4;">Case for Lower Risk</h4><ul style="margin:0;padding-left:16px;font-size:12px;">' + downHtml + "</ul></div>" +
       "</div>" +
-      '<div class="card-hint" style="margin-top:8px;">Model uncertainty: 5 MLPs span ' +
-      R.num(C.fmtPct(activePred.pMin), "radar.agreement") + "–" + R.num(C.fmtPct(activePred.pMax), "radar.agreement") +
-      " (spread " + R.num(((activePred.pMax - activePred.pMin) * 100).toFixed(1) + " pp", "radar.agreement") +
-      "); conformal set is <strong>{" + esc(activePred.conformal.set.join(", ")) + "}</strong>. Never certainty.</div>" +
+      famPills +
+      '<div class="card-hint" style="margin-top:8px;">Model uncertainty span: ' +
+      R.num(((activePred.pMax - activePred.pMin) * 100).toFixed(1) + " pp", "radar.agreement") +
+      " · conformal set <strong>{" + esc(activePred.conformal.set.join(", ")) + "}</strong>. Never certainty.</div>" +
       "</div>" +
       "</div>" +
 
-      // Row 2: Live Occlusion Why Bars + What-If Sliders
+      // Row 2: Live 6-Family Occlusion Why Bars + What-If Sliders
       '<div class="dash-grid-2">' +
       '<div class="card card-enter">' +
-      '<div class="card-head"><div><h3 class="card-title">Why This Estimate? (Live Occlusion by Feature Family)</h3><div class="card-hint">Each family replaced with its TRAIN mean (scaled 0) in all 5 MLPs</div></div></div>' +
+      '<div class="card-head"><div><h3 class="card-title">Why This Estimate? (Live 6-Family Occlusion)</h3><div class="card-hint">Each disjoint v4 input family replaced with its TRAIN mean</div></div></div>' +
       C.renderOcclusionSVG(occ) +
       "</div>" +
 
       '<div class="card card-enter">' +
-      '<div class="card-head"><div><h3 class="card-title">What-If Simulator (Approximate)</h3><div class="card-hint">Adjust prior-year reports (n_l1) &amp; damaging strikes (d_l1); recomputes dshare_l1; other 17 inputs fixed</div></div>' +
+      '<div class="card-head"><div><h3 class="card-title">What-If Simulator (Approximate)</h3><div class="card-hint">Adjust prior-year reports (n_l1) &amp; damaging strikes (d_l1); updates both risk &amp; expected count live</div></div>' +
       (st.radar.whatIfOn ? '<button type="button" class="btn btn-sm" id="whatif-reset-btn">Reset to Actual</button>' : "") + "</div>" +
       '<div class="filter-group" style="margin-bottom:12px;">' +
       '<label class="filter-label" for="whatif-n">Prior-year reports (n_l1): ' + R.num(C.fmtInt(st.radar.whatIfN), "radar.whatif", "Actual n_l1 = " + baseNL1) + "</label>" +
@@ -292,7 +367,7 @@
       // Row 3: Airport History Chart + Airport Priorities
       '<div class="dash-grid-2">' +
       '<div class="card card-enter">' +
-      '<div class="card-head"><div><h3 class="card-title">' + esc(ap.id) + ' Strike History (1990–2025)</h3><div class="card-hint">Blue = total reports · Orange = damaging · Dashed yellow = selected year</div></div></div>' +
+      '<div class="card-head"><div><h3 class="card-title">' + esc(ap.id) + " Strike History (1990–2025)</h3><div class=\"card-hint\">Blue = total reports · Orange = damaging · Dashed yellow = selected year</div></div></div>" +
       C.renderAirportHistorySVG(det.yearly, year <= 2025 ? year : null) +
       "</div>" +
       '<div class="card card-enter">' +
@@ -358,24 +433,24 @@
 
     var wn = container.querySelector("#whatif-n");
     var wd = container.querySelector("#whatif-d");
+    var wReset = container.querySelector("#whatif-reset-btn");
     if (wn) {
-      wn.addEventListener("change", function () {
+      wn.addEventListener("input", function () {
         st.radar.whatIfOn = true;
         st.radar.whatIfN = parseInt(wn.value, 10);
-        st.radar.whatIfD = Math.min(st.radar.whatIfD, st.radar.whatIfN);
+        if (st.radar.whatIfD > st.radar.whatIfN) st.radar.whatIfD = st.radar.whatIfN;
         rerender();
       });
     }
     if (wd) {
-      wd.addEventListener("change", function () {
+      wd.addEventListener("input", function () {
         st.radar.whatIfOn = true;
         st.radar.whatIfD = parseInt(wd.value, 10);
         rerender();
       });
     }
-    var wr = container.querySelector("#whatif-reset-btn");
-    if (wr) {
-      wr.addEventListener("click", function () {
+    if (wReset) {
+      wReset.addEventListener("click", function () {
         st.radar.whatIfOn = false;
         st.radar.whatIfN = null;
         rerender();

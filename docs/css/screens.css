@@ -237,16 +237,113 @@
   font-weight: 700;
 }
 
-/* Lab & Play Screens */
+/* Lab, Arena & Play Screens */
 .lab-grid, .about-grid, .verdict-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--sp-4);
   margin-bottom: var(--sp-4);
 }
+.lab-full-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+.lab-pane {
+  min-width: 0;
+}
+.radar-sat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.radar-sat-cell {
+  background: rgba(5, 12, 26, 0.62);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 8px 10px;
+  min-width: 0;
+}
+.radar-sat-val {
+  font-size: var(--t-lg);
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.2;
+}
+.count-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+}
+.hash-code {
+  font-size: 11px;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  display: inline-block;
+  max-width: 240px;
+}
 .game-card {
   max-width: 780px;
   margin: 0 auto;
+}
+.game-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgba(5, 12, 26, 0.56);
+  border: 1px solid var(--border);
+}
+.game-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.game-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.game-dot.cur {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  transform: scale(1.2);
+}
+.game-dot.ok { background: var(--band-low); border-color: var(--band-low); }
+.game-dot.miss { background: var(--band-high); border-color: var(--band-high); }
+.game-reveal-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: rgba(5, 12, 26, 0.80);
+  border: 1.5px solid var(--accent);
+  animation: revealFlip 260ms var(--ease) both;
+}
+.game-reveal-box.rev-ok { border-color: var(--band-low); }
+.game-reveal-box.rev-miss { border-color: var(--band-high); }
+@keyframes revealFlip {
+  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 960px) {
+  .lab-full-grid, .radar-hero-grid, .sim-grid, .about-grid, .verdict-grid, .lab-grid, .dash-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .radar-controls { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .radar-sat-grid, .da-grid { grid-template-columns: 1fr; }
+  .hash-code { max-width: 150px; }
 }
 .game-choice-row {
   display: grid;

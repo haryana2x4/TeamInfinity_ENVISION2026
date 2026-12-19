@@ -240,6 +240,59 @@ RADAR_OCCLUSION_FAMILIES = {
     "National context": [18, 19],
 }
 
+# v4 "CRUSH" EDITION — 25 additional strictly-past (<= t-1) features (45 total; see docs/data/feature_catalog.md)
+RADAR_V4_EXTRA_FEATURES = [
+    "n_l4", "n_l5",
+    "d_l4", "d_l5",
+    "ewm_n_a04", "ewm_d_a04", "ewm_y_a04",
+    "dshare_r3", "dshare_r5",
+    "known_dshare_l1", "known_dshare_r3",
+    "n_trend_3v5", "d_trend_3v5",
+    "y_streak_pos", "years_since_dmg",
+    "yrs_active_hist", "exp_d_mean",
+    "unkd_r3", "unks_r3",
+    "sp_highrisk_r3", "sp_highrisk_n_r3", "sp_gulls_r3", "sp_doves_song_r3",
+    "state_d_rate_l1_loo", "state_n_mean_l1_loo",
+]
+RADAR_V4_FEATURES = RADAR_FEATURES + RADAR_V4_EXTRA_FEATURES
+RADAR_V4_LOG1P_FEATURES = RADAR_LOG1P_FEATURES + [
+    "n_l4", "n_l5",
+    "d_l4", "d_l5",
+    "ewm_n_a04", "ewm_d_a04",
+    "y_streak_pos", "yrs_active_hist", "exp_d_mean",
+    "sp_highrisk_n_r3", "state_n_mean_l1_loo",
+]
+RADAR_V4_LOG1P_INDICES = [RADAR_V4_FEATURES.index(f) for f in RADAR_V4_LOG1P_FEATURES]
+
+# Disjoint 6-family occlusion partition over all 45 v4 features (every index 0..44 covered once)
+RADAR_V4_OCCLUSION_FAMILIES = {
+    "Recent damaging": [3, 4, 5, 6, 7, 8, 9, 12, 13, 22, 23, 25, 26, 27, 28, 29, 30, 32],
+    "Recent volume": [0, 1, 2, 10, 11, 20, 21, 24, 31],
+    "Long-run & streaks": [14, 15, 33, 34, 35, 36],
+    "Wildlife hazard mix": [39, 40, 41, 42],
+    "Data quality": [16, 17, 37, 38],
+    "State & national context": [18, 19, 43, 44],
+}
+
+# Physical monotonicity constraints for tree models (+1 damaging intensity, -1 years since damaging)
+_MONO_POS = {
+    "d_l1", "d_l2", "d_l3", "d_l4", "d_l5",
+    "d_r3", "d_r5", "ewm_d_a04", "ewm_y_a04",
+    "exp_dyr", "exp_d_mean", "y_streak_pos", "sp_highrisk_n_r3",
+}
+_MONO_NEG = {"years_since_dmg"}
+RADAR_V4_MONOTONE_CST = [
+    1 if f in _MONO_POS else (-1 if f in _MONO_NEG else 0)
+    for f in RADAR_V4_FEATURES
+]
+
+# Pre-registered AI-2 slice definitions (computed strictly from TRAIN; zero TEST peeking)
+NONTRIVIAL_PRIOR_BOUNDS = (0.15, 0.85)
+SMALL_AIRPORT_QUANTILE = 0.50
+TOPK_INSPECTION_GRID = [10, 25, 50, 75, 100, 150, 200]
+HIGH_HAZARD_GROUPS = {"Waterfowl", "Vultures", "Raptors", "Mammals", "Herons/Cranes"}
+SMALL_BIRD_GROUPS = {"Doves/Pigeons", "Songbirds", "Swallows/Swifts"}
+
 # Splits
 RADAR_TRAIN_YEARS = (2000, 2021)
 RADAR_VALID_YEARS = (2022, 2023)

@@ -183,18 +183,31 @@ def run_e2e() -> dict:
             report["g11_filters"].append({"combo": fi + 1, "reports": pd_agg["reports"], "damaging": pd_agg["damaging"], "match": True})
 
         # Interactive Dashboard checks: click TX state tile -> KPI changes -> Reset restores -> Airport click opens detail
-        kpi_before = page.locator(".bb-kpi-val").first.inner_text()
-        page.locator("button.bb-tile-slot", has_text="TX").first.click()
-        page.wait_for_timeout(150)
-        kpi_tx = page.locator(".bb-kpi-val").first.inner_text()
+        kpi_before = page.locator(".fd-kpi-num").first.inner_text()
+        page.locator("button.fd-tile-slot", has_text="TX").first.click()
+        page.wait_for_timeout(180)
+        kpi_tx = page.locator(".fd-kpi-num").first.inner_text()
         assert kpi_before != kpi_tx, "State tile click did not change KPI!"
         page.locator("button:visible", has_text="Reset").first.click()
+        page.wait_for_timeout(180)
+        assert page.locator(".fd-kpi-num").first.inner_text() == kpi_before, "Reset did not restore KPI!"
+        # UI-4 Open Murmuration View screenshot & Year Flight toggle check
+        page.locator("button", has_text="Open Murmuration").first.click()
+        page.wait_for_timeout(320)
+        page.screenshot(path=str(SHOT_DIR / "11_dashboard_open_murmuration.png"), full_page=False)
+        report["screenshots"].append("documentation/screenshots/11_dashboard_open_murmuration.png")
+        page.locator("button", has_text="Chart Overlay").first.click()
         page.wait_for_timeout(150)
-        assert page.locator(".bb-kpi-val").first.inner_text() == kpi_before, "Reset did not restore KPI!"
         # Click first leaderboard row -> Airport detail opens
         page.locator("table.data-table tbody tr.clickable").first.click()
+        page.wait_for_timeout(180)
+        # UI-7 Empty-filter edge case (1990-1990 + damage D + state RI)
+        page.goto(f"{index_uri}#dash?y0=1990&y1=1990&s=RI&d=D", wait_until="load")
+        page.wait_for_timeout(200)
+        assert "No records match" in page.locator("#screen-root").inner_text() or page.locator(".fd-empty").count() > 0, "Empty-filter edge state did not render!"
+        page.locator("#btn-reset-filters").click()
         page.wait_for_timeout(150)
-        report["e2e_checks"]["dashboard_tile_reset_detail"] = True
+        report["e2e_checks"]["dashboard_tile_reset_detail_empty"] = True
 
         # ---- Tab 2: Radar (3 airports x 5 years + 2026 forecast + ineligible airport guard) ----
         for ap_code in ("KDEN", "KABQ", "KLCK"):
@@ -223,7 +236,7 @@ def run_e2e() -> dict:
         assert "INSUFFICIENT HISTORY" in page.locator("#screen-root").inner_text()
         report["e2e_checks"]["radar_3ap_5yr_2026_inelig"] = True
 
-        # ---- Tab 3: Simulator (5 species x 3 airports) ----
+        # ---- Tab 3: Simulator (5 species x 3 airports + UI-7 empty search edge state) ----
         sim_aps = [bundle["dict"]["airports"][int(k)]["id"] for k in list(bundle["impact"]["airport_te"].keys())[:2]] + ["OTHER"]
         sim_sps = [bundle["dict"]["species"][i]["id"] for i in range(5)]
         for a_code in sim_aps:
@@ -234,24 +247,38 @@ def run_e2e() -> dict:
                 assert "not a guarantee" in stxt and "observed species rates" in stxt
         page.goto(f"{index_uri}#sim?a=KDEN&sp={sim_sps[0]}", wait_until="load")
         page.wait_for_timeout(180)
+        page.locator("#sim-sp-search").fill("zzzz_no_such_species_xyz")
+        page.wait_for_timeout(120)
+        assert "No species match" in page.locator("#screen-root").inner_text()
+        page.locator("#sim-clear-search").click()
+        page.wait_for_timeout(180)
         page.screenshot(path=str(SHOT_DIR / "04_simulator_impactnet.png"), full_page=False)
         report["screenshots"].append("documentation/screenshots/04_simulator_impactnet.png")
-        report["e2e_checks"]["simulator_5sp_3ap"] = True
+        report["e2e_checks"]["simulator_5sp_3ap_empty_search"] = True
 
-        # ---- Tab 4: Training Lab (run 1 live network in browser and verify completion + metrics!) ----
+        # ---- Tab 4: Model Arena & Training Lab (UI-3 + AI-1/2/3) ----
         page.goto(f"{index_uri}#lab", wait_until="load")
-        page.wait_for_timeout(150)
+        page.wait_for_timeout(200)
+        assert "Model Arena" in page.locator("#screen-root").inner_text()
         page.locator("#lab-train-1").click()
-        page.wait_for_function("() => document.querySelector('#lab-status') && document.querySelector('#lab-status').textContent.includes('Completed')", timeout=30000)
+        page.wait_for_function("() => document.querySelector('#lab-status') && document.querySelector('#lab-status').textContent.includes('Trained 1 live')", timeout=30000)
         lab_txt = page.locator("#screen-root").inner_text()
-        assert "Live Browser MLP" in lab_txt and "Shipped RadarNet" in lab_txt
+        assert "Live Browser MLP" in lab_txt and "Shipped v4 Champion" in lab_txt
         page.screenshot(path=str(SHOT_DIR / "05_training_lab_live.png"), full_page=False)
         report["screenshots"].append("documentation/screenshots/05_training_lab_live.png")
-        report["e2e_checks"]["training_lab_completes"] = True
+        # Also test slice switcher (Non-Trivial)
+        page.locator("[data-arena-slice='nontrivial']").click()
+        page.wait_for_timeout(120)
+        report["e2e_checks"]["training_lab_and_arena_complete"] = True
 
-        # ---- Tab 5: Beat the AI (complete all 10 rounds!) ----
+        # ---- Tab 5: Beat the AI (Blind mode toggle + complete all 10 rounds!) ----
         page.goto(f"{index_uri}#play", wait_until="load")
         page.wait_for_timeout(150)
+        page.locator("#game-diff-btn").click()
+        page.wait_for_timeout(80)
+        assert "Blind Mode: ON" in page.locator("#game-diff-btn").inner_text()
+        page.locator("#game-diff-btn").click()
+        page.wait_for_timeout(80)
         for r_i in range(10):
             if r_i % 2 == 0:
                 page.locator("#game-yes-btn").click()
@@ -263,7 +290,7 @@ def run_e2e() -> dict:
         assert "Final Score" in page.locator("#screen-root").inner_text()
         page.screenshot(path=str(SHOT_DIR / "06_play_beat_the_ai.png"), full_page=False)
         report["screenshots"].append("documentation/screenshots/06_play_beat_the_ai.png")
-        report["e2e_checks"]["game_10_rounds_complete"] = True
+        report["e2e_checks"]["game_10_rounds_blind_streak"] = True
 
         # ---- Tab 6: About (verify live PARITY PASS + S5 Break-It Mode) ----
         page.goto(f"{index_uri}#about", wait_until="load")
@@ -340,7 +367,10 @@ def run_e2e() -> dict:
             ov = vp.evaluate("() => document.documentElement.scrollWidth - window.innerWidth")
             report["viewports"][vp_name] = {"overflow_x_px": ov}
             assert ov <= 1, f"Horizontal overflow on {vp_name}: {ov}px"
-            if vp_name == "mobile_390x844":
+            if vp_name == "tablet_768x1024":
+                vp.screenshot(path=str(SHOT_DIR / "10_dashboard_tablet_768.png"), full_page=False)
+                report["screenshots"].append("documentation/screenshots/10_dashboard_tablet_768.png")
+            elif vp_name == "mobile_390x844":
                 vp.screenshot(path=str(SHOT_DIR / "09_dashboard_mobile_390.png"), full_page=False)
                 report["screenshots"].append("documentation/screenshots/09_dashboard_mobile_390.png")
             vp.close()

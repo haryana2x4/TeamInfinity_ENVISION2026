@@ -45,7 +45,8 @@
     var sd = bundle.meta.serious_drift;
 
     root.StrikeSky.setSkyState({
-      prob: 0.30,
+      formation: "calm",
+      prob: 0.28,
       band: "LOW",
       haze: fullAgg.kpis.unkDmgShare || 0.35,
       hazeLegendHtml:
@@ -152,12 +153,22 @@
       '<div class="verdict-grid">' +
       '<div class="card card-enter">' +
       '<h3 class="card-title" style="margin-bottom:8px;">What the AI Adds (Held-Out TEST 2024–2025)</h3>' +
-      "<p><strong>RadarNet vs B0 Airport Prior:</strong> TEST PR-AUC " +
-      R.num(rm.test.pr_auc.toFixed(4), "metrics.radar") + " [" + R.num(rm.test.pr_auc_ci[0].toFixed(4), "metrics.radar") + ", " + R.num(rm.test.pr_auc_ci[1].toFixed(4), "metrics.radar") + "] vs B0 " +
-      R.num(rb.b0_test.pr_auc.toFixed(4), "metrics.radar") + " (paired &Delta; = " +
-      R.num((dB0.delta >= 0 ? "+" : "") + dB0.delta.toFixed(4), "metrics.radar") + " [" + R.num(dB0.ci_lo.toFixed(4), "metrics.radar") + ", " + R.num(dB0.ci_hi.toFixed(4), "metrics.radar") + "]); " +
-      "Brier " + R.num(rm.test.brier.toFixed(4), "metrics.radar") + " vs B0 " + R.num(rb.b0_test.brier.toFixed(4), "metrics.radar") + "; 90% split-conformal coverage " +
-      R.num(C.fmtPct(ca.test_coverage), "radar.conformal") + ". " + esc(radarGainText) + "</p>" +
+      (bundle.arena
+        ? "<p><strong>v4 Champion (" + esc(bundle.arena.champion_key) + ") vs B0 Prior &amp; v3 Baseline:</strong> TEST All PR-AUC " +
+          R.num(bundle.arena.before_after.new_test_all.pr_auc.toFixed(4), "arena.leaderboard") +
+          " (up from v3 " + R.num(bundle.arena.before_after.old_test_all.pr_auc.toFixed(4), "metrics.radar") +
+          ", B0 " + R.num(rb.b0_test.pr_auc.toFixed(4), "metrics.radar") + "), Non-Trivial PR-AUC " +
+          R.num(bundle.arena.before_after.new_test_nontrivial.pr_auc.toFixed(4), "arena.leaderboard") +
+          ", Small-Airport PR-AUC " + R.num(bundle.arena.before_after.new_test_small.pr_auc.toFixed(4), "arena.leaderboard") +
+          ". <strong>Honest Arena Verdict:</strong> " + esc(bundle.arena.logreg_verdict) + "</p>" +
+          "<p><strong>AI-3 Expected Damaging Count (CountNet):</strong> TEST MAE " +
+          R.num(bundle.arena.count_model.metrics.test.countnet.mae.toFixed(2), "count.metrics") +
+          " strikes/yr with 90% split-conformal coverage " +
+          R.num(C.fmtPct(bundle.arena.count_model.metrics.conformal.test_coverage), "count.metrics") +
+          " (mean interval width " + R.num(bundle.arena.count_model.metrics.conformal.test_mean_width.toFixed(2), "count.metrics") + ").</p>"
+        : "<p><strong>RadarNet vs B0 Airport Prior:</strong> TEST PR-AUC " +
+          R.num(rm.test.pr_auc.toFixed(4), "metrics.radar") + " vs B0 " + R.num(rb.b0_test.pr_auc.toFixed(4), "metrics.radar") +
+          ". " + esc(radarGainText) + "</p>") +
       "<p style='margin-bottom:0;'><strong>ImpactNet vs Baselines:</strong> TEST PR-AUC " +
       R.num(im.test.pr_auc.toFixed(4), "metrics.impact") + " [" + R.num(im.test.pr_auc_ci[0].toFixed(4), "metrics.impact") + ", " + R.num(im.test.pr_auc_ci[1].toFixed(4), "metrics.impact") + "] vs TRAIN base " +
       R.num(ib.base_test.pr_auc.toFixed(4), "metrics.impact") + ", smoothed species-only " +

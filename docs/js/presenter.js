@@ -5,12 +5,12 @@
   "use strict";
 
   var STEPS = [
-    { label: "1. Dashboard", hash: "#dash", cue: "Show 11.5x drift, Wilson leaderboard, S1 Receipts & S2 Fog" },
-    { label: "2. Radar (KDEN)", hash: "#radar?a=KDEN&y=2025", cue: "Show RadarNet gauge, S3 Time Machine & S4 Devil's Advocate" },
-    { label: "3. Simulator", hash: "#sim?a=KDEN", cue: "Show ImpactNet species vs airport effect & dual-era rates" },
-    { label: "4. Lab", hash: "#lab", cue: "Train a live neural net in-browser (~3 s)" },
-    { label: "5. Play", hash: "#play", cue: "Beat the AI on unseen 2024–2025 TEST years" },
-    { label: "6. About", hash: "#about", cue: "Show live JS/Python Parity PASS & S5 Break-It Mode" },
+    { label: "1. Dashboard & Year Flight", hash: "#dash", cue: "Play 20s Year Flight, show Murmuration flock, S1 Receipts & S2 Fog" },
+    { label: "2. Radar (KDEN)", hash: "#radar?a=KDEN&y=2025", cue: "Show v4 Champion, AI-2 Rank/Surprise, AI-3 Expected Count, S3 & S4" },
+    { label: "3. Simulator", hash: "#sim?a=KDEN", cue: "Show ImpactNet species vs airport effect, dual-era rates & live flock" },
+    { label: "4. Model Arena & Lab", hash: "#lab", cue: "Show honest 7-model Arena, 3 slices, Lift curve & live neural weights" },
+    { label: "5. Play", hash: "#play", cue: "Beat the AI round-by-round with streak & Blind Mode" },
+    { label: "6. About", hash: "#about", cue: "Show live G6+G18 Parity PASS & S5 Break-It Mode" },
     { label: "7. Verdict", hash: "#verdict", cue: "Conclude the data & limitations with Copy/Print" },
   ];
 

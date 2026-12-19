@@ -11,40 +11,41 @@ import pandas as pd
 
 from ai.config import (
     FORBIDDEN_INPUTS,
+    HIGH_HAZARD_GROUPS,
     IMPACT_AIRPORT_SMOOTHING,
     IMPACT_MIN_AIRPORT_TRAIN,
     IMPACT_MIN_SPECIES_TRAIN,
     IMPACT_TEST_YEARS,
     IMPACT_TRAIN_YEARS,
     IMPACT_VALID_YEARS,
+    NONTRIVIAL_PRIOR_BOUNDS,
     RADAR_FEATURES,
     RADAR_FORECAST_YEAR,
     RADAR_LOG1P_FEATURES,
     RADAR_TEST_YEARS,
     RADAR_TRAIN_YEARS,
+    RADAR_V4_FEATURES,
+    RADAR_V4_LOG1P_FEATURES,
     RADAR_VALID_YEARS,
+    SMALL_AIRPORT_QUANTILE,
+    SMALL_BIRD_GROUPS,
 )
 
 
-def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
+def compute_v4_panel_features(df: pd.DataFrame, eligible_ids: list[str]) -> pd.DataFrame:
     """
-    Section 5.1 & 5.2:
-    - 248 eligible airports (known, not FN, >= 100 reports in 2000-2021)
-    - Zero-filled grid 1990-2026
-    - Exact 20 strictly-past (<= t-1) features with log1p on all count-valued inputs
-    - Assert split sizes (5,456 / 496 / 496) and base rates (0.509 / 0.585 / 0.605 +/- 0.002)
+    Build full 1990-2026 zero-filled panel with all 45 strictly-past (<= t-1) features
+    from the raw verified strike rows ONLY (Rule R3).
+    Reusable for leakage canary recomputation on df[df['year'] <= t - 1].
     """
     known_non_fn = df[(~df["is_unknown_airport"]) & (~df["is_foreign"])].copy()
-    elig_counts = (
-        known_non_fn[known_non_fn["year"].between(RADAR_TRAIN_YEARS[0], RADAR_TRAIN_YEARS[1])]
-        .groupby("airport_id_clean")
-        .size()
-    )
-    eligible_ids = sorted(elig_counts[elig_counts >= 100].index.tolist())
-    assert len(eligible_ids) == 248, f"Expected 248 eligible airports, got {len(eligible_ids)}"
-
     sub = known_non_fn[known_non_fn["airport_id_clean"].isin(eligible_ids)].copy()
     grid_idx = pd.MultiIndex.from_product([eligible_ids, range(1990, 2027)], names=["airport_id", "year"])
+
+    sub["_is_highrisk"] = sub["species_group"].isin(HIGH_HAZARD_GROUPS).astype(np.int32)
+    sub["_is_gulls"] = (sub["species_group"] == "Gulls").astype(np.int32)
+    sub["_is_smallbird"] = sub["species_group"].isin(SMALL_BIRD_GROUPS).astype(np.int32)
+    sub["_dmg_known"] = sub["damage_known"].astype(np.int32)
 
     agg = (
         sub.groupby(["airport_id_clean", "year"])
@@ -52,8 +53,12 @@ def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
             n_reports=("year", "size"),
             n_damaging=("is_damaging", "sum"),
             n_serious=("is_serious", "sum"),
+            n_known_dmg=("_dmg_known", "sum"),
             n_unk_dmg=("damage_known", lambda s: int((~s).sum())),
             n_unk_sp=("is_unknown_species", "sum"),
+            n_highrisk=("_is_highrisk", "sum"),
+            n_gulls=("_is_gulls", "sum"),
+            n_smallbird=("_is_smallbird", "sum"),
         )
         .reindex(grid_idx, fill_value=0)
         .reset_index()
@@ -61,6 +66,7 @@ def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
 
     agg["y_damage"] = (agg["n_damaging"] > 0).astype(int)
     agg["_dshare_t"] = np.where(agg["n_reports"] > 0, agg["n_damaging"] / agg["n_reports"], 0.0)
+    agg["_kdshare_t"] = np.where(agg["n_known_dmg"] > 0, agg["n_damaging"] / agg["n_known_dmg"], 0.0)
     agg["_unkd_t"] = np.where(agg["n_reports"] > 0, agg["n_unk_dmg"] / agg["n_reports"], 0.0)
     agg["_unks_t"] = np.where(agg["n_reports"] > 0, agg["n_unk_sp"] / agg["n_reports"], 0.0)
 
@@ -76,44 +82,186 @@ def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
         on="year",
         how="left",
     )
+    agg["nat_n_l1"] = agg["nat_n_l1"].fillna(0.0)
+    agg["nat_d_l1"] = agg["nat_d_l1"].fillna(0.0)
+
+    # Attach airport primary state (constant entity metadata) for LOO state prior-year stats
+    ap_state = (
+        known_non_fn[known_non_fn["airport_id_clean"].isin(eligible_ids)]
+        .groupby("airport_id_clean")["state_clean"]
+        .agg(lambda s: s.value_counts().index[0])
+        .to_dict()
+    )
+    agg["_state"] = agg["airport_id"].map(ap_state).fillna("Unknown")
+
+    # Leave-one-airport-out state prior-year stats (strictly from year t-1, excluding airport itself!)
+    ap_yr_all = (
+        known_non_fn.groupby(["state_clean", "airport_id_clean", "year"], as_index=False)
+        .agg(ap_n=("year", "size"), ap_d=("is_damaging", "sum"))
+    )
+    st_yr_tot = (
+        ap_yr_all.groupby(["state_clean", "year"], as_index=False)
+        .agg(st_n=("ap_n", "sum"), st_d=("ap_d", "sum"), st_active=("airport_id_clean", "nunique"))
+    )
+    # Shift by +1 so year t receives t-1 state totals and t-1 self totals
+    st_yr_tot["year"] = st_yr_tot["year"] + 1
+    ap_yr_self = ap_yr_all.rename(columns={"airport_id_clean": "airport_id", "state_clean": "_state"}).copy()
+    ap_yr_self["year"] = ap_yr_self["year"] + 1
+    ap_yr_self["self_active"] = 1
+
+    agg = agg.merge(
+        st_yr_tot.rename(columns={"state_clean": "_state"}),
+        on=["_state", "year"],
+        how="left",
+    ).merge(
+        ap_yr_self[["_state", "airport_id", "year", "ap_n", "ap_d", "self_active"]],
+        on=["_state", "airport_id", "year"],
+        how="left",
+    )
+    other_n = (agg["st_n"].fillna(0.0) - agg["ap_n"].fillna(0.0)).clip(lower=0.0)
+    other_d = (agg["st_d"].fillna(0.0) - agg["ap_d"].fillna(0.0)).clip(lower=0.0)
+    other_ap = (agg["st_active"].fillna(0.0) - agg["self_active"].fillna(0.0)).clip(lower=0.0)
+    # Empirical-Bayes smoothed LOO state damaging share using prior-year national rate (k=50)
+    agg["state_d_rate_l1_loo"] = (other_d + 50.0 * agg["nat_d_l1"]) / (other_n + 50.0)
+    agg["state_n_mean_l1_loo"] = np.where(other_ap > 0, other_n / other_ap, 0.0)
 
     # Strictly-past airport features (<= t-1)
     agg = agg.sort_values(["airport_id", "year"]).reset_index(drop=True)
     g = agg.groupby("airport_id", sort=False)
 
-    for lag in (1, 2, 3):
+    for lag in (1, 2, 3, 4, 5):
         agg[f"n_l{lag}"] = g["n_reports"].shift(lag).fillna(0.0)
         agg[f"d_l{lag}"] = g["n_damaging"].shift(lag).fillna(0.0)
-        agg[f"s_l{lag}"] = g["n_serious"].shift(lag).fillna(0.0)
+        if lag <= 3:
+            agg[f"s_l{lag}"] = g["n_serious"].shift(lag).fillna(0.0)
 
     agg["dshare_l1"] = g["_dshare_t"].shift(1).fillna(0.0)
+    agg["known_dshare_l1"] = g["_kdshare_t"].shift(1).fillna(0.0)
 
     n_s1 = g["n_reports"].shift(1)
     d_s1 = g["n_damaging"].shift(1)
     y_s1 = g["y_damage"].shift(1)
+    kn_s1 = g["n_known_dmg"].shift(1)
+    ukd_s1 = g["n_unk_dmg"].shift(1)
+    uks_s1 = g["n_unk_sp"].shift(1)
+    hr_s1 = g["n_highrisk"].shift(1)
+    gull_s1 = g["n_gulls"].shift(1)
+    sb_s1 = g["n_smallbird"].shift(1)
+    active_s1 = (n_s1 > 0).astype(float)
 
-    agg["n_r3"] = n_s1.groupby(agg["airport_id"]).transform(lambda s: s.rolling(3, min_periods=1).mean()).fillna(0.0)
-    agg["n_r5"] = n_s1.groupby(agg["airport_id"]).transform(lambda s: s.rolling(5, min_periods=1).mean()).fillna(0.0)
-    agg["d_r3"] = d_s1.groupby(agg["airport_id"]).transform(lambda s: s.rolling(3, min_periods=1).mean()).fillna(0.0)
-    agg["d_r5"] = d_s1.groupby(agg["airport_id"]).transform(lambda s: s.rolling(5, min_periods=1).mean()).fillna(0.0)
+    ap_col = agg["airport_id"]
+    agg["n_r3"] = n_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).mean()).fillna(0.0)
+    agg["n_r5"] = n_s1.groupby(ap_col).transform(lambda s: s.rolling(5, min_periods=1).mean()).fillna(0.0)
+    agg["d_r3"] = d_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).mean()).fillna(0.0)
+    agg["d_r5"] = d_s1.groupby(ap_col).transform(lambda s: s.rolling(5, min_periods=1).mean()).fillna(0.0)
 
-    agg["exp_dyr"] = y_s1.groupby(agg["airport_id"]).transform(lambda s: s.expanding(min_periods=1).mean()).fillna(0.0)
-    agg["exp_n"] = n_s1.groupby(agg["airport_id"]).transform(lambda s: s.expanding(min_periods=1).mean()).fillna(0.0)
+    agg["exp_dyr"] = y_s1.groupby(ap_col).transform(lambda s: s.expanding(min_periods=1).mean()).fillna(0.0)
+    agg["exp_n"] = n_s1.groupby(ap_col).transform(lambda s: s.expanding(min_periods=1).mean()).fillna(0.0)
+    agg["exp_d_mean"] = d_s1.groupby(ap_col).transform(lambda s: s.expanding(min_periods=1).mean()).fillna(0.0)
+    agg["yrs_active_hist"] = active_s1.groupby(ap_col).transform(lambda s: s.expanding(min_periods=1).sum()).fillna(0.0)
 
     agg["unkd_l1"] = g["_unkd_t"].shift(1).fillna(0.0)
     agg["unks_l1"] = g["_unks_t"].shift(1).fillna(0.0)
 
+    # EWMA (alpha=0.4) strictly on shifted <= t-1 series
+    agg["ewm_n_a04"] = n_s1.groupby(ap_col).transform(lambda s: s.ewm(alpha=0.4, adjust=False).mean()).fillna(0.0)
+    agg["ewm_d_a04"] = d_s1.groupby(ap_col).transform(lambda s: s.ewm(alpha=0.4, adjust=False).mean()).fillna(0.0)
+    agg["ewm_y_a04"] = y_s1.groupby(ap_col).transform(lambda s: s.ewm(alpha=0.4, adjust=False).mean()).fillna(0.0)
+
+    # Rolling 3y / 5y sums for stable ratios & wildlife hazard mix (strictly <= t-1)
+    n_sum3 = n_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    n_sum5 = n_s1.groupby(ap_col).transform(lambda s: s.rolling(5, min_periods=1).sum()).fillna(0.0)
+    d_sum3 = d_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    d_sum5 = d_s1.groupby(ap_col).transform(lambda s: s.rolling(5, min_periods=1).sum()).fillna(0.0)
+    kn_sum3 = kn_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    ukd_sum3 = ukd_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    uks_sum3 = uks_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    hr_sum3 = hr_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    hr_mean3 = hr_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).mean()).fillna(0.0)
+    gull_sum3 = gull_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+    sb_sum3 = sb_s1.groupby(ap_col).transform(lambda s: s.rolling(3, min_periods=1).sum()).fillna(0.0)
+
+    agg["dshare_r3"] = np.where(n_sum3 > 0, d_sum3 / n_sum3, 0.0)
+    agg["dshare_r5"] = np.where(n_sum5 > 0, d_sum5 / n_sum5, 0.0)
+    agg["known_dshare_r3"] = np.where(kn_sum3 > 0, d_sum3 / kn_sum3, 0.0)
+    agg["unkd_r3"] = np.where(n_sum3 > 0, ukd_sum3 / n_sum3, 0.0)
+    agg["unks_r3"] = np.where(n_sum3 > 0, uks_sum3 / n_sum3, 0.0)
+    agg["sp_highrisk_r3"] = np.where(n_sum3 > 0, hr_sum3 / n_sum3, 0.0)
+    agg["sp_highrisk_n_r3"] = hr_mean3
+    agg["sp_gulls_r3"] = np.where(n_sum3 > 0, gull_sum3 / n_sum3, 0.0)
+    agg["sp_doves_song_r3"] = np.where(n_sum3 > 0, sb_sum3 / n_sum3, 0.0)
+
+    # Trend slopes (3y vs 5y log-scale momentum, <= t-1)
+    agg["n_trend_3v5"] = np.log1p(np.maximum(0.0, agg["n_r3"].values)) - np.log1p(np.maximum(0.0, agg["n_r5"].values))
+    agg["d_trend_3v5"] = np.log1p(np.maximum(0.0, agg["d_r3"].values)) - np.log1p(np.maximum(0.0, agg["d_r5"].values))
+
+    # Sequential streak & years_since_dmg strictly from <= t-1
+    streaks = np.zeros(len(agg), dtype=np.float64)
+    ysince = np.full(len(agg), 10.0, dtype=np.float64)
+    y_vals = agg["y_damage"].values
+    ap_vals = agg["airport_id"].values
+    cur_ap = None
+    cur_streak = 0
+    cur_since = 10
+    for i in range(len(agg)):
+        if ap_vals[i] != cur_ap:
+            cur_ap = ap_vals[i]
+            cur_streak = 0
+            cur_since = 10
+        # Record state BEFORE observing year t
+        streaks[i] = float(cur_streak)
+        ysince[i] = float(cur_since)
+        # Update state AFTER observing year t (feeds t+1 only!)
+        if y_vals[i] == 1:
+            cur_streak += 1
+            cur_since = 1
+        else:
+            cur_streak = 0
+            cur_since = min(10, cur_since + 1)
+    agg["y_streak_pos"] = streaks
+    agg["years_since_dmg"] = ysince
+
+    return agg
+
+
+def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
+    """
+    Section 5.1 & 5.2 + v4 Feature Catalog (45 strictly-past <= t-1 features):
+    - 248 eligible airports (known, not FN, >= 100 reports in 2000-2021)
+    - Zero-filled grid 1990-2026
+    - Preserves exact 20 v2/v3 inputs (X_log) AND builds 45 v4 inputs (X_v4)
+    - Assert split sizes (5,456 / 496 / 496) and base rates (0.509 / 0.585 / 0.605 +/- 0.002)
+    """
+    known_non_fn = df[(~df["is_unknown_airport"]) & (~df["is_foreign"])].copy()
+    elig_counts = (
+        known_non_fn[known_non_fn["year"].between(RADAR_TRAIN_YEARS[0], RADAR_TRAIN_YEARS[1])]
+        .groupby("airport_id_clean")
+        .size()
+    )
+    eligible_ids = sorted(elig_counts[elig_counts >= 100].index.tolist())
+    assert len(eligible_ids) == 248, f"Expected 248 eligible airports, got {len(eligible_ids)}"
+
+    agg = compute_v4_panel_features(df, eligible_ids)
+
     # Restrict to 2000-2026 modelling + forecast window
     panel = agg[agg["year"].between(2000, RADAR_FORECAST_YEAR)].copy().reset_index(drop=True)
 
-    # Keep raw pre-log copies for audit & game UI, and construct post-log1p feature matrix
+    # Original 20-feature matrix (exact v2/v3 parity)
     X_raw_log = panel[RADAR_FEATURES].astype(np.float64).copy()
     for col in RADAR_LOG1P_FEATURES:
         X_raw_log[col] = np.log1p(np.maximum(0.0, X_raw_log[col].values))
 
-    # Strict forbidden-input check
+    # v4 45-feature matrix (quantized cleanly to Float32 -> Float64 so browser Float32 x_v4_b64 matches to < 1e-7!)
+    X_v4_df = panel[RADAR_V4_FEATURES].astype(np.float64).copy()
+    for col in RADAR_V4_LOG1P_FEATURES:
+        X_v4_df[col] = np.log1p(np.maximum(0.0, X_v4_df[col].values))
+    X_v4_f32 = X_v4_df.values.astype(np.float32).astype(np.float64)
+
+    # Strict forbidden-input checks
     assert FORBIDDEN_INPUTS.isdisjoint(set(RADAR_FEATURES)), "Forbidden column found in RADAR_FEATURES!"
-    assert not X_raw_log.isna().any().any(), "NaN found in RadarNet feature matrix!"
+    assert FORBIDDEN_INPUTS.isdisjoint(set(RADAR_V4_FEATURES)), "Forbidden column found in RADAR_V4_FEATURES!"
+    assert not X_raw_log.isna().any().any(), "NaN found in RadarNet 20-feature matrix!"
+    assert not np.isnan(X_v4_f32).any(), "NaN found in RadarNet v4 45-feature matrix!"
 
     # Attach airport region & TRAIN volume quartile metadata (strictly from TRAIN!)
     ap_meta = (
@@ -122,15 +270,23 @@ def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
         .agg(state=("state_clean", lambda s: s.value_counts().index[0]), region_type=("region_type", lambda s: s.value_counts().index[0]))
         .rename(columns={"airport_id_clean": "airport_id"})
     )
+    tr_sub = panel[panel["year"].between(*RADAR_TRAIN_YEARS)]
     tr_vol = (
-        panel[panel["year"].between(*RADAR_TRAIN_YEARS)]
-        .groupby("airport_id", as_index=False)["n_reports"]
-        .sum()
-        .rename(columns={"n_reports": "train_total_reports"})
+        tr_sub.groupby("airport_id", as_index=False)
+        .agg(
+            train_total_reports=("n_reports", "sum"),
+            b0_prior=("y_damage", "mean"),
+            train_mean_dmg=("n_damaging", "mean"),
+        )
     )
     tr_vol["vol_quartile"] = pd.qcut(
         tr_vol["train_total_reports"], q=4, labels=["Q1 (Lowest)", "Q2", "Q3", "Q4 (Highest)"]
     ).astype(str)
+    small_cutoff = float(tr_vol["train_total_reports"].quantile(SMALL_AIRPORT_QUANTILE))
+    tr_vol["is_small_airport"] = tr_vol["train_total_reports"] < small_cutoff
+    lo_nt, hi_nt = NONTRIVIAL_PRIOR_BOUNDS
+    tr_vol["is_nontrivial"] = (tr_vol["b0_prior"] >= lo_nt) & (tr_vol["b0_prior"] <= hi_nt)
+
     panel = panel.merge(ap_meta, on="airport_id", how="left").merge(tr_vol, on="airport_id", how="left")
 
     # Split masks & assertions
@@ -161,20 +317,32 @@ def build_radar_panel(df: pd.DataFrame, verbose: bool = True) -> dict[str, Any]:
     split_code[m_fc] = 3
     panel["split_code"] = split_code
 
+    n_nontriv_ap = int(tr_vol["is_nontrivial"].sum())
+    n_small_ap = int(tr_vol["is_small_airport"].sum())
+
     if verbose:
         print(
-            f"[RadarNet Panel] 248 airports | TRAIN={int(m_tr.sum())} (br={br_tr:.4f}) | "
+            f"[RadarNet Panel] 248 airports | 20 v3 & 45 v4 features | TRAIN={int(m_tr.sum())} (br={br_tr:.4f}) | "
             f"VALID={int(m_va.sum())} (br={br_va:.4f}) | TEST={int(m_te.sum())} (br={br_te:.4f}) | "
-            f"FORECAST 2026={int(m_fc.sum())} — ASSERTS PASSED"
+            f"Non-trivial airports [{lo_nt:.2f},{hi_nt:.2f}]={n_nontriv_ap} | Small (<{small_cutoff:.0f} TR reports)={n_small_ap} — ASSERTS PASSED"
         )
 
     return {
         "eligible_ids": eligible_ids,
         "panel": panel,
         "X_log": X_raw_log.values.astype(np.float64),
+        "X_v4": X_v4_f32,
+        "v4_features": list(RADAR_V4_FEATURES),
         "y": panel["y_damage"].values.astype(np.int32),
+        "y_count": panel["n_damaging"].values.astype(np.int32),
         "masks": {"train": m_tr, "valid": m_va, "test": m_te, "forecast": m_fc},
         "base_rates": {"train": br_tr, "valid": br_va, "test": br_te},
+        "slice_meta": {
+            "nontrivial_bounds": [lo_nt, hi_nt],
+            "nontrivial_airports": n_nontriv_ap,
+            "small_cutoff_reports": small_cutoff,
+            "small_airports": n_small_ap,
+        },
     }
 
 

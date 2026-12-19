@@ -1,5 +1,5 @@
 # StrikeSense PS08 — Model Card (Generated Strictly By Code)
-*Generated UTC: 2026-12-19 17:52:32 UTC · Seed: `42` · `ALLOW_ENRICHMENT = False`*
+*Generated UTC: 2026-12-19 19:12:55 UTC · Seed: `42` · `ALLOW_ENRICHMENT = False`*
 
 > **Honest Framing (Rule R5):** Estimate from voluntarily reported FAA strike records. Decision support only, not a guarantee.
 
@@ -92,3 +92,47 @@
 
 ## 4. Why Serious Damage (`S` / `D`) Is Descriptive Only (Section 1 & 6.7)
 Among known-damage damaging strikes at known non-Foreign airports, the serious (`S` or `D`) share fell from **`16.76%`** (`n=5,741`, TRAIN `2010–2021`) to **`3.89%`** (`n=1,312`, TEST `2024–2025`), while serious share of all known-damage strikes fell from **`1.31%`** to **`0.25%`**. Because of this severe temporal coding drift, StrikeSense intentionally refrains from training a predictive serious-damage model and reports serious shares strictly as descriptive statistics with Wilson 95% intervals (`n >= 20`).
+
+---
+
+## 5. v4 Model Arena, Slice Report & Expected Damaging Count (AI-1, AI-2, AI-3)
+
+> **Pre-registered Champion Rule (frozen before TEST): Score all contenders on 6-fold expanding-window rolling CV (2016–2021, 1,488 OOF rows) and VALID (2022–2023, 496 rows) with 1,000 airport-clustered bootstrap repeats. A complex contender (MLP_v4_rich, HGB_v4, or OOF-fitted Blend_v4) wins over logistic regression only if it achieves higher CV-OOF and VALID PR-AUC AND a paired 95% CI excluding zero vs B2_logreg_20 (and is tested separately vs B2_logreg_v4; if tied with logistic regression, ship the strongest browser-runnable model and report 'tie with logistic regression' honestly). TEST (2024–2025) is scored exactly once after the champion is locked.**
+
+- **Frozen Champion (selected strictly from CV-OOF + VALID, zero TEST peeking):** **`B2_logreg_v4`** (Logistic Reg v4 (45 feats, C=0.03))
+- **Honest Verdict vs Logistic Regression (Gate G17):** Tie with logistic regression — the 45-feature regularized logistic model matches or edges out nonlinear models on this 5,456-row panel, so we ship it honestly.
+
+### Before (v3 20-Feature MLP) vs After (v4 45-Feature Champion `B2_logreg_v4`)
+| Evaluation Split & Slice | Old v3 (`MLP_v3_20`) PR-AUC | New v4 (`B2_logreg_v4`) PR-AUC | Old ROC-AUC | New ROC-AUC | Old Brier | New Brier |
+|---|---:|---:|---:|---:|---:|---:|
+| VALID (2022–23) — All | 0.8524 | **0.8622** | 0.7885 | **0.7964** | 0.1831 | **0.1797** |
+| TEST (2024–25) — All (`n=496`) | 0.8770 | **0.8808** | 0.8093 | **0.8165** | 0.1726 | **0.1698** |
+| TEST (2024–25) — Non-Trivial (`b0 in [0.15, 0.85]`) | 0.7634 | **0.7698** | 0.7115 | **0.7216** | 0.2126 | **0.2100** |
+| TEST (2024–25) — Small Airports (`< TRAIN median`) | 0.5731 | **0.5946** | 0.6843 | **0.7092** | 0.2233 | **0.2171** |
+
+### Full Model Arena Leaderboard (CV-OOF `2016–2021`, VALID `2022–2023`, Frozen Single-Shot TEST `2024–2025`)
+| Contender | CV PR-AUC | VALID PR-AUC | TEST All PR-AUC [95% CI] | TEST ROC | TEST Brier | Non-Trivial PR | Small PR |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| B0 Airport Prior (TRAIN freq) | 0.8195 | 0.8454 | 0.8589 [0.818839, 0.895139] | 0.7862 | 0.1908 | 0.7258 | 0.5583 |
+| B2 Logistic Reg (20 v3 feats) | 0.8239 | 0.8585 | 0.8777 [0.841024, 0.913815] | 0.8124 | 0.1768 | 0.7592 | 0.5870 |
+| RadarNet v3 (5-MLP, 20 feats) | 0.8216 | 0.8524 | 0.8770 [0.839055, 0.9128] | 0.8093 | 0.1726 | 0.7634 | 0.5731 |
+| **Logistic Reg v4 (45 feats, C=0.03) ★** | 0.8265 | 0.8622 | 0.8808 [0.842953, 0.915307] | 0.8165 | 0.1698 | 0.7698 | 0.5946 |
+| RadarNet MLP v4 (5-MLP (64, 32), 45 feats) | 0.8212 | 0.8581 | 0.8795 [0.841342, 0.914358] | 0.8154 | 0.1703 | 0.7691 | 0.5719 |
+| HistGB Trees v4 (monotone d=3, 45 feats) | 0.8239 | 0.8552 | 0.8840 [0.848659, 0.917035] | 0.8185 | 0.1707 | 0.7707 | 0.5863 |
+| Calibrated Blend v4 (OOF-stacked MLP+HGB+LR) | 0.8268 | 0.8613 | 0.8811 [0.843189, 0.915754] | 0.8174 | 0.1695 | 0.7702 | 0.5940 |
+
+### Top-k Airport Inspection Lift on Held-Out TEST (2024–2025)
+| Inspection Budget | Champion Caught (Recall) | B0 Prior Caught | Extra vs B0 | Lift vs Random |
+|---|---:|---:|---:|---:|
+| Top 10 / yr (20 total) | 19 / 300 (6.3%) | 20 (6.7%) | -1 | 1.57x |
+| Top 25 / yr (50 total) | 49 / 300 (16.3%) | 49 (16.3%) | +0 | 1.62x |
+| Top 50 / yr (100 total) | 97 / 300 (32.3%) | 98 (32.7%) | -1 | 1.60x |
+| Top 75 / yr (150 total) | 139 / 300 (46.3%) | 141 (47.0%) | -2 | 1.53x |
+| Top 100 / yr (200 total) | 178 / 300 (59.3%) | 176 (58.7%) | +2 | 1.47x |
+| Top 150 / yr (300 total) | 234 / 300 (78.0%) | 224 (74.7%) | +10 | 1.29x |
+| Top 200 / yr (400 total) | 277 / 300 (92.3%) | 269 (89.7%) | +8 | 1.14x |
+
+### AI-3 Expected Damaging Strike Count Model (`CountNet`, Champion: `poisson_hgb`)
+- **CV-OOF Poisson Deviance:** `Poisson HGB = 1.2146` vs `Poisson GLM = 1.2148` (selected `poisson_hgb` strictly without TEST).
+- **TEST (2024–2025) Count Scores:** Champion Deviance **`1.4096`**, MAE **`1.0932`**, RMSE **`1.7760`** (vs Prior Mean Deviance `1.2972`, Last-Year `7.9878`, Poisson HGB `1.4096`, Poisson GLM `1.2347`).
+- **VALID 90% Split-Conformal Count Interval (`q=1.5240`):** TEST empirical coverage **`86.1%`** with mean interval width **`2.89`** damaging strikes.

@@ -1,13 +1,16 @@
 """
-Gate G6 Automated Parity Test Suite (Node.js execution of docs/js/ai.js against
-400 Python parity vectors in docs/data/bundle.js; asserts max_abs_diff <= 1e-4).
+Gates G6 (<= 1e-4) & G18 (<= 1e-5) Automated Parity Test Suite.
+Executes docs/js/ai.js in Node.js against all Python parity vectors in docs/data/bundle.js:
+- 200 RadarNet v3 vectors (<= 1e-4)
+- 200 ImpactNet vectors (<= 1e-4)
+- 400 Champion v4 + Poisson CountNet vectors (<= 1e-5, Gate G18!)
+- 200 HGB v4 tree evaluator vectors (<= 1e-5, Gate G18!)
 """
 from __future__ import annotations
 
 import json
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -36,11 +39,21 @@ def run_parity_node(bundle_path: Path | None = None) -> dict:
 def run_tests() -> None:
     res = run_parity_node()
     assert res["pass"] is True
+    assert res["g6Pass"] is True
+    assert res["g18Pass"] is True
     assert res["radarMaxDiff"] <= 1e-4
     assert res["impactMaxDiff"] <= 1e-4
+    assert res["championCount"] >= 400, f"Expected >= 400 Gate G18 vectors, got {res['championCount']}"
+    assert res["championMaxDiff"] <= 1e-5, f"G18 Champion max diff too high: {res['championMaxDiff']}"
+    assert res["countMaxDiff"] <= 1e-5, f"G18 CountNet max diff too high: {res['countMaxDiff']}"
+    assert res["hgbMaxDiff"] <= 1e-5, f"G18 HGB Tree max diff too high: {res['hgbMaxDiff']}"
     print(
-        f"[PASS] test_parity.py (G6): {res['radarCount']} RadarNet (max_diff={res['radarMaxDiff']:.2e}) + "
-        f"{res['impactCount']} ImpactNet (max_diff={res['impactMaxDiff']:.2e}) <= 1e-4"
+        f"[PASS] test_parity.py (G6 + G18): "
+        f"{res['radarCount']} RadarV3 ({res['radarMaxDiff']:.2e}) + "
+        f"{res['impactCount']} Impact ({res['impactMaxDiff']:.2e}) <= 1e-4 | "
+        f"{res['championCount']} ChampionV4 ({res['championMaxDiff']:.2e}) + "
+        f"CountNet ({res['countMaxDiff']:.2e}) + "
+        f"{res['hgbCount']} HGB Trees ({res['hgbMaxDiff']:.2e}) <= 1e-5!"
     )
 
 

@@ -1,19 +1,21 @@
 /* ==========================================================================
-   StrikeSense PS08 — Design System Tokens (docs/css/tokens.css)
-   LAYOUT CONSTANT, NOT DATA — Okabe-Ito color-blind-safe & >=4.5:1 contrast.
+   StrikeSense PS08 (v4 CRUSH Edition) — Instrument-Panel Design Tokens
+   LAYOUT CONSTANT, NOT DATA — Hairline borders, single cyan accent,
+   fluid ultra-large tabular numerals, Okabe-Ito color-blind-safe signals.
    ========================================================================== */
 :root {
-  /* Typography */
+  /* Typography — local system stack only (Rule R3: zero remote fonts) */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  /* Exact Type Scale (12, 14, 16, 20, 28, 44 px) */
+  /* Fluid Instrument Type Scale */
   --t-xs: 12px;
   --t-sm: 14px;
   --t-md: 16px;
-  --t-lg: 20px;
-  --t-xl: 28px;
-  --t-2xl: 44px;
+  --t-lg: clamp(18px, 1.4vw, 22px);
+  --t-xl: clamp(24px, 2.2vw, 32px);
+  --t-2xl: clamp(32px, 3.4vw, 48px);
+  --t-hero: clamp(34px, 4vw, 54px);
 
   /* 8 px Spacing Grid */
   --sp-1: 4px;
@@ -24,41 +26,42 @@
   --sp-6: 32px;
   --sp-7: 48px;
 
-  /* Radii */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-card: 16px;
+  /* Precision Instrument Radii */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-card: 12px;
   --r-pill: 999px;
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur-hover: 150ms;
-  --dur-state: 300ms;
+  --dur-hover: 140ms;
+  --dur-state: 260ms;
   --dur-scene: 600ms;
 
-  /* Neutral Ramp (#0B1B33 to #F4F8FF) */
-  --bg-deep: #0B1B33;
-  --bg-panel: rgba(12, 24, 48, 0.74);
-  --bg-panel-solid: rgba(11, 23, 45, 0.90);
-  --bg-panel-soft: rgba(15, 31, 61, 0.58);
-  --bg-input: rgba(7, 17, 36, 0.78);
-  --border: rgba(255, 255, 255, 0.18);
-  --border-strong: rgba(255, 255, 255, 0.34);
+  /* Instrument Surface Ramp — lets 60fps Murmuration breathe behind hairline glass */
+  --bg-deep: #071122;
+  --bg-panel: rgba(7, 16, 33, 0.72);
+  --bg-panel-solid: rgba(7, 15, 31, 0.94);
+  --bg-panel-soft: rgba(9, 20, 41, 0.52);
+  --bg-input: rgba(5, 12, 26, 0.84);
+  --border: rgba(154, 202, 245, 0.17);
+  --border-strong: rgba(86, 180, 233, 0.48);
   --text-primary: #F4F8FF;
-  --text-secondary: #CFE0F7;
-  --text-muted: #A7C0E0;
+  --text-secondary: #C8DCF5;
+  --text-muted: #93B0D4;
 
-  /* Brand Accent & Okabe-Ito Color-Blind-Safe Band Palette */
+  /* Single Primary Accent (#56B4E9) + Okabe-Ito Status Signals */
   --accent: #56B4E9;
-  --accent-soft: rgba(86, 180, 233, 0.18);
+  --accent-soft: rgba(86, 180, 233, 0.16);
+  --amber-spark: #F59E0B;
   --band-low: #009E73;
-  --band-low-bg: rgba(0, 158, 115, 0.22);
+  --band-low-bg: rgba(0, 158, 115, 0.20);
   --band-mod: #E69F00;
-  --band-mod-bg: rgba(230, 159, 0, 0.22);
+  --band-mod-bg: rgba(230, 159, 0, 0.20);
   --band-high: #D55E00;
-  --band-high-bg: rgba(213, 94, 0, 0.26);
+  --band-high-bg: rgba(213, 94, 0, 0.24);
 
-  /* Severity code palette (Okabe-Ito harmonious) */
+  /* Severity code palette (Okabe-Ito) */
   --dmg-N: #009E73;
   --dmg-M: #F0E442;
   --dmg-Mq: #E69F00;
@@ -66,8 +69,8 @@
   --dmg-D: #CC79A7;
   --dmg-U: #7C92B0;
 
-  /* Focus ring & elevation */
-  --focus-ring: 0 0 0 3px #56B4E9, 0 0 0 5px #0B1B33;
-  --shadow-card: 0 10px 30px rgba(4, 11, 24, 0.34);
-  --shadow-lift: 0 14px 36px rgba(4, 11, 24, 0.48);
+  /* Focus ring & crisp hairline elevation */
+  --focus-ring: 0 0 0 2px #56B4E9, 0 0 0 4px #071122;
+  --shadow-card: 0 6px 24px rgba(2, 7, 18, 0.36);
+  --shadow-lift: 0 10px 30px rgba(2, 7, 18, 0.50);
 }

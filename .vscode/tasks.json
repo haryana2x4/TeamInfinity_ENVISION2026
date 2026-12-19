@@ -2,10 +2,20 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "StrikeSense: build everything",
+      "label": "StrikeSense: Start Demo (Serve & Open Browser)",
       "type": "shell",
-      "command": "python",
-      "args": ["ai/run_all.py"],
+      "windows": {
+        "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        "args": ["scripts/start_vscode_demo.py"]
+      },
+      "osx": {
+        "command": "python3",
+        "args": ["scripts/start_vscode_demo.py"]
+      },
+      "linux": {
+        "command": "python3",
+        "args": ["scripts/start_vscode_demo.py"]
+      },
       "group": {
         "kind": "build",
         "isDefault": true
@@ -17,7 +27,7 @@
       "problemMatcher": []
     },
     {
-      "label": "StrikeSense: open app",
+      "label": "StrikeSense: open app (zero-server file://)",
       "type": "shell",
       "windows": {
         "command": "cmd",
@@ -37,10 +47,20 @@
       "problemMatcher": []
     },
     {
-      "label": "StrikeSense: serve docs",
+      "label": "StrikeSense: serve docs (http://127.0.0.1:8000)",
       "type": "shell",
-      "command": "python",
-      "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "docs"],
+      "windows": {
+        "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "docs"]
+      },
+      "osx": {
+        "command": "python3",
+        "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "docs"]
+      },
+      "linux": {
+        "command": "python3",
+        "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "docs"]
+      },
       "isBackground": true,
       "presentation": {
         "reveal": "always",
@@ -49,10 +69,45 @@
       "problemMatcher": []
     },
     {
-      "label": "StrikeSense: preflight check",
+      "label": "StrikeSense: build everything (python ai/run_all.py)",
       "type": "shell",
-      "command": "python",
-      "args": ["tests/preflight.py"],
+      "windows": {
+        "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        "args": ["ai/run_all.py"]
+      },
+      "osx": {
+        "command": "python3",
+        "args": ["ai/run_all.py"]
+      },
+      "linux": {
+        "command": "python3",
+        "args": ["ai/run_all.py"]
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "StrikeSense: preflight check (GREEN)",
+      "type": "shell",
+      "windows": {
+        "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+        "args": ["tests/preflight.py"]
+      },
+      "osx": {
+        "command": "python3",
+        "args": ["tests/preflight.py"]
+      },
+      "linux": {
+        "command": "python3",
+        "args": ["tests/preflight.py"]
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
       "presentation": {
         "reveal": "always"
       },

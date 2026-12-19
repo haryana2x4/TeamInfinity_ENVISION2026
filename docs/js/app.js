@@ -1,5 +1,5 @@
 /* ==========================================================================
-   StrikeSense PS08 — Application Shell & Tab Controller (docs/js/app.js)
+   StrikeSense PS08 (v4 CRUSH Edition) — Application Shell & Tab Controller
    Zero network requests; works identically from file:// and 127.0.0.1:8000.
    ========================================================================== */
 (function (root) {
@@ -36,7 +36,6 @@
     var calmBtn = document.getElementById("btn-calm");
     var recBtn = document.getElementById("btn-receipt-mode");
     var tourBtn = document.getElementById("btn-tour");
-    var presBtn = document.getElementById("btn-presenter");
 
     function syncTopControls() {
       if (calmBtn) calmBtn.setAttribute("aria-pressed", String(st.calmMode));
@@ -64,30 +63,60 @@
         root.StrikePresenter.maybeStartTour(true);
       });
     }
-    if (presBtn) {
-      presBtn.addEventListener("click", function () {
-        st.presenterMode = !st.presenterMode;
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "p" }));
-        st.presenterMode = !st.presenterMode; // toggle cleanly via event
+
+    // UI-2: Wire Mobile "More" bottom sheet
+    var moreBtn = document.getElementById("btn-mobile-more");
+    var moreSheet = document.getElementById("mobile-more-sheet");
+    var moreClose = document.getElementById("btn-mobile-more-close");
+    var mobTour = document.getElementById("btn-mobile-tour");
+    var mobPres = document.getElementById("btn-mobile-presenter");
+
+    function closeMoreSheet() {
+      if (moreSheet) moreSheet.hidden = true;
+      if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+    }
+    if (moreBtn && moreSheet) {
+      moreBtn.addEventListener("click", function () {
+        var open = moreSheet.hidden;
+        moreSheet.hidden = !open;
+        moreBtn.setAttribute("aria-expanded", String(open));
       });
     }
+    if (moreClose) moreClose.addEventListener("click", closeMoreSheet);
+    if (mobTour) mobTour.addEventListener("click", function () { closeMoreSheet(); root.StrikePresenter.maybeStartTour(true); });
+    if (mobPres) mobPres.addEventListener("click", function () { closeMoreSheet(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "p" })); });
+    if (moreSheet) {
+      var sheetLinks = moreSheet.querySelectorAll("a[data-route]");
+      for (var sl = 0; sl < sheetLinks.length; sl++) {
+        sheetLinks[sl].addEventListener("click", closeMoreSheet);
+      }
+    }
 
-    // Update active nav tab highlight
+    // Update active nav highlight (both desktop topbar & mobile bottom bar)
     function syncNav(route) {
-      var tabs = document.querySelectorAll(".nav-tab[data-route]");
+      var tabs = document.querySelectorAll(".nav-tab[data-route], .m-tab[data-route]");
       for (var i = 0; i < tabs.length; i++) {
         var isAct = tabs[i].getAttribute("data-route") === route;
         if (isAct) tabs[i].setAttribute("aria-current", "page");
         else tabs[i].removeAttribute("aria-current");
       }
+      if (moreBtn) {
+        var inMore = route === "about" || route === "verdict";
+        if (inMore) moreBtn.setAttribute("aria-current", "page");
+        else moreBtn.removeAttribute("aria-current");
+      }
     }
 
     function renderCurrent() {
       root.StrikeReceipts.closePopover();
+      closeMoreSheet();
       var r = st.route;
       syncNav(r);
       if (r !== "lab" && root.StrikeLabScreen && root.StrikeLabScreen.stopLab) {
         root.StrikeLabScreen.stopLab();
+      }
+      if (r !== "dash" && root.StrikeMurmuration) {
+        root.StrikeMurmuration.stopYearFlight();
       }
       if (r === "dash") root.StrikeDashboardScreen.renderDashboard(container, bundle, st, renderCurrent);
       else if (r === "radar") root.StrikeRadarScreen.renderRadar(container, bundle, st, renderCurrent);

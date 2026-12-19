@@ -1,7 +1,21 @@
 # StrikeSense PS08 — Judge Q&A (All Numbers Computed From Verified Bundle)
-**Team Infinity · ENVISION 2k26**
+**Team Infinity · ENVISION 2k26 · Updated for v4 "CRUSH" Edition**
 
-### Q1. Why two small neural networks instead of a giant gradient-boosted ensemble?
+### Q0a. Doesn't logistic regression tie your neural network? (v4 Ticket AI-1)
+Yes — and we say so openly! We built a 7-contender **Model Arena** on 45 strictly `<= t-1` features (`docs/data/feature_catalog.md`) with a **pre-registered Champion Rule** locked before touching TEST (`2024–2025`):
+- **`B2_logreg_v4` (`C=0.03`)** led CV-OOF (`0.8265`) and VALID (`0.8622`, Brier `0.1797`) over `MLP_v4_rich` (`0.8212` / `0.8581`) and `HGB_v4` (`0.8239` / `0.8552`).
+- On frozen single-shot TEST: **`B2_logreg_v4`** reached **`0.8808`** (`ROC 0.8165`, `Brier 0.1698`) vs v3 `MLP_v3_20` `0.8770`, `B0` prior `0.8589` (paired `+0.0219`, 95% CI strictly > 0), and **`HGB_v4`** reached **`0.8840`** (`+0.0251` vs B0).
+- Because paired CIs vs logistic regression include zero on this 5,456-row panel, we report **`"tie with logistic regression"`** honestly — never cherry-picking TEST!
+
+### Q0b. Where does the AI add real value beyond giant hubs like KDEN? (v4 Ticket AI-2)
+- **Non-Trivial slice (`b0 in [0.15, 0.85]`, `362` TEST rows):** `B0 = 0.7258` → v3 MLP `0.7634` → **`B2_logreg_v4 = 0.7698`** (`HGB_v4 = 0.7707`).
+- **Small Airports (`< 383` TRAIN reports, `248` TEST rows):** `B0 = 0.5583` → v3 MLP `0.5731` → **`B2_logreg_v4 = 0.5946`** (**`+0.0363` over B0 prior**).
+- On Radar, saturated hubs like `KDEN 2025` (`99.7%`) surface **Rank (`#5 / 248`)**, **Surprise vs own history (`-0.3 pp`)**, **Lift vs prior (`1.00x`)**, and a near-certain hub advisory alongside **AI-3 Expected Damaging Strike Count**.
+
+### Q0c. How do you estimate *how many* damaging strikes next year? (v4 Ticket AI-3)
+We ran a **CountNet Arena** comparing monotone **Poisson `HistGradientBoostingRegressor`** vs **Poisson GLM** strictly on CV-OOF Poisson deviance (`1.2146` vs `1.2148`, picking `poisson_hgb` without TEST peeking). On frozen TEST, `poisson_hgb` achieved **`MAE = 1.093`** (`Poisson deviance = 1.4096` vs GLM `1.2347`, Prior `1.2972`) and **`86.1%`** empirical coverage on its VALID 90% split-conformal interval (mean width **`2.89`** damaging strikes) — disclosed honestly without post-hoc tuning.
+
+### Q1. Why compact models instead of a giant black-box ensemble?
 On these exact four files (`ALLOW_ENRICHMENT = False`), a compact 5-seed `MLPClassifier` (`hidden=(64, 32)`, `alpha=0.001`) trained on 20 strictly-past features reaches **TEST PR-AUC `0.8770 [0.8352, 0.9082]`**, matching the offline multi-model notebook ensemble (`0.8769`) while beating the B0 airport-prior baseline (`0.8589`) by **`+0.0181 [+0.0042, +0.0350]`** (95% airport-clustered CI strictly > 0) and improving Brier from `0.1908` to `0.1726`. Small MLPs also serialize cleanly into JSON weights, execute in **`0.14 ms`** inside any offline browser with `1.12e-6` JS-vs-Python parity, enable live family occlusion (**S4 Devil's Advocate**), and allow live 1-second browser training (**Training Lab**).
 
 ### Q2. Where did the data come from, and how can we prove nothing was fabricated or enriched?
@@ -21,7 +35,7 @@ In addition, **S1 Evidence Receipts** map every visible number in the app (`580`
 
 ### Q4. What do the Risk Bands, Confidence Chip, and AI Agreement mean?
 - **Risk Bands (`LOW < 0.33`, `MODERATE 0.33–0.67`, `HIGH >= 0.67`):** Verified monotone on VALID and on held-out TEST (`2024–2025`), where observed damaging-year rates rise cleanly across LOW, MODERATE, and HIGH (displayed on Radar & About with Wilson 95% CIs).
-- **Split-Conformal Confidence Chip (`alpha = 0.10`, VALID `q = 0.6392`):** A mathematical prediction set guarantee on exchangeable data. `"Confident"` means only one outcome (`{Yes}` or `{No}`) passes threshold `q`; `"Toss-up"` means both `{No, Yes}` remain plausible. On TEST, empirical coverage is **`90.7%`** (target `90.0%`) with **`58.9%`** confident single-answer calls.
+- **Split-Conformal Confidence Chip (`alpha = 0.10`, VALID `q = 0.6392`):** A finite-sample coverage property on exchangeable data. `"Confident"` means only one outcome (`{Yes}` or `{No}`) passes threshold `q`; `"Toss-up"` means both `{No, Yes}` remain plausible. On TEST, empirical coverage is **`90.7%`** (target `90.0%`) with **`58.9%`** confident single-answer calls.
 - **5-Network AI Agreement:** Shows `min` to `max` Platt-calibrated probability across the 5 random-seed MLPs; its spread averages `0.069` on TEST and correlates **`+0.518`** with absolute prediction error.
 
 ### Q5. Why is there no predictive model for serious damage (`S` or `D`)?

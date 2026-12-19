@@ -1,0 +1,11 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.terminal.activateEnvironment": true,
+  "liveServer.settings.root": "/docs",
+  "liveServer.settings.host": "127.0.0.1",
+  "liveServer.settings.port": 8000,
+  "files.exclude": {
+    "**/__pycache__": true,
+    "work/**": false
+  }
+}

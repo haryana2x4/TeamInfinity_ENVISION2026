@@ -42,19 +42,30 @@ def _round_sig(val: float, sig: int = 6) -> float:
     return float(f"{val:.{sig}g}")
 
 
-def _sanitize(obj: Any) -> Any:
+def _sanitize(obj: Any, sig: int = 6, exact_keys: set[str] | None = None) -> Any:
     if isinstance(obj, (bool, np.bool_)):
         return bool(obj)
     if isinstance(obj, (int, np.integer)):
         return int(obj)
     if isinstance(obj, (float, np.floating)):
-        return _round_sig(float(obj), 6)
+        if sig >= 15:
+            return float(obj) if math.isfinite(float(obj)) else 0.0
+        return _round_sig(float(obj), sig)
     if isinstance(obj, np.ndarray):
-        return [_sanitize(v) for v in obj.tolist()]
+        return [_sanitize(v, sig, exact_keys) for v in obj.tolist()]
     if isinstance(obj, list):
-        return [_sanitize(v) for v in obj]
+        return [_sanitize(v, sig, exact_keys) for v in obj]
     if isinstance(obj, dict):
-        return {str(k): _sanitize(v) for k, v in obj.items()}
+        out = {}
+        for k, v in obj.items():
+            ks = str(k)
+            if exact_keys and ks in exact_keys:
+                out[ks] = _sanitize(v, 16, exact_keys)
+            elif ks in ("W", "b", "w", "mean", "std", "platt", "weights", "parity", "champion_model", "count_model"):
+                out[ks] = _sanitize(v, 9, exact_keys)
+            else:
+                out[ks] = _sanitize(v, sig, exact_keys)
+        return out
     return obj
 
 
@@ -276,11 +287,53 @@ def build_provenance_map(loaded: dict[str, Any]) -> dict[str, dict[str, Any]]:
             "formula": "Fog of the Unknown opacity proportional to computed unknown-damage/species share + Toss-up bonus.",
         },
         "verdict.summary": {
-            "field": "stats.drift + cubes + metrics.radar + metrics.impact",
+            "field": "stats.drift + cubes + metrics.radar + metrics.impact + arena",
             "module": "ai/evaluate.py -> docs/js/verdict.js",
             "function": "renderVerdict()",
             "denominator": "Full 1990–2025 complete records & held-out 2024–2025 TEST evaluations",
             "formula": "Templated conclusion sentences populated strictly from bundle metrics and cubes.",
+        },
+        "arena.leaderboard": {
+            "field": "arena.leaderboard (7 contenders across CV-OOF, VALID, frozen TEST)",
+            "module": "ai/arena.py",
+            "function": "run_model_arena() + _eval_contenders_clustered_boot()",
+            "denominator": "1,488 CV-OOF / 496 VALID / 496 TEST rows; 1,000 airport-clustered bootstrap repeats",
+            "formula": "PR-AUC, ROC-AUC, Brier, ECE & paired CIs across All, Non-Trivial [0.15, 0.85], and Small (< median) slices.",
+        },
+        "arena.lift": {
+            "field": "arena.lift.test / arena.lift.valid",
+            "module": "ai/arena.py",
+            "function": "compute_inspection_lift()",
+            "denominator": "248 eligible airports ranked per year at top-k inspection budgets",
+            "formula": "Damaging airport-years caught in top k per year compared against B0 airport prior and random.",
+        },
+        "count.pred": {
+            "field": "arena.count_model + radar.rows.x_v4_b64",
+            "module": "ai/arena.py -> docs/js/ai.js",
+            "function": "predictCountV4()",
+            "denominator": "Expected damaging strike count E[n_damaging | <= t-1] + VALID 90% split-conformal interval",
+            "formula": "yhat = exp(f_count(x)); 90% interval = [max(0, yhat - q*sqrt(yhat+0.5)), yhat + q*sqrt(yhat+0.5)].",
+        },
+        "count.metrics": {
+            "field": "arena.count_model.metrics",
+            "module": "ai/arena.py",
+            "function": "run_model_arena()",
+            "denominator": "496 VALID & 496 TEST airport-years",
+            "formula": "Poisson deviance, MAE, RMSE, and 90% conformal empirical coverage vs Prior Mean and Last-Year baselines.",
+        },
+        "radar.rank": {
+            "field": "arena.champion_model + radar.rows (all 248 airports in selected year)",
+            "module": "docs/js/ai.js",
+            "function": "predictRadarAirportContext()",
+            "denominator": "All 248 eligible airports in target year & airport's own TRAIN prior b0",
+            "formula": "Rank among 248 airports, surprise = p_hat - airport_TRAIN_prior, and lift = p_hat / max(0.01, b0).",
+        },
+        "murmuration.scale": {
+            "field": "cubes.ysgd -> total filtered reports / active canvas birds",
+            "module": "docs/js/murmuration.js",
+            "function": "StrikeMurmuration.getMetrics()",
+            "denominator": "Active filtered strike rows represented across adaptive bird particle pool",
+            "formula": "reports_per_bird k = max(1, round(total_reports / active_birds)).",
         },
     }
 
@@ -294,6 +347,7 @@ def export_bundle(
     cubes_pkg: dict[str, Any],
     metrics: dict[str, Any],
     parity: dict[str, Any],
+    arena_res: dict[str, Any] | None = None,
     out_path: Path | None = None,
     verbose: bool = True,
 ) -> Path:
@@ -303,21 +357,27 @@ def export_bundle(
     ap_id_to_idx = cubes_pkg["ap_id_to_idx"]
     panel = radar_data["panel"]
     X_log = radar_data["X_log"]
+    X_v4 = radar_data["X_v4"]
 
-    # Pack RadarNet rows (248 x 27 = 6,696 rows) with Float32 little-endian base64
+    # Pack RadarNet 20-feature rows & v4 45-feature rows with Float32 little-endian base64
     x_f32 = np.asarray(X_log, dtype="<f4")
     x_b64 = base64.b64encode(x_f32.tobytes()).decode("ascii")
+    x_v4_f32 = np.asarray(X_v4, dtype="<f4")
+    x_v4_b64 = base64.b64encode(x_v4_f32.tobytes()).decode("ascii")
 
     radar_rows = {
         "n_rows": int(len(panel)),
         "n_feats": int(X_log.shape[1]),
+        "n_feats_v4": int(X_v4.shape[1]),
         "a": [int(ap_id_to_idx[aid]) for aid in panel["airport_id"].tolist()],
         "year": panel["year"].astype(int).tolist(),
         "split": panel["split_code"].astype(int).tolist(),
         "label": [int(v) if sp != 3 else -1 for v, sp in zip(panel["y_damage"].tolist(), panel["split_code"].tolist())],
         "n_rep": panel["n_reports"].astype(int).tolist(),
         "n_dmg": panel["n_damaging"].astype(int).tolist(),
+        "b0": [round(float(v), 5) for v in panel["b0_prior"].tolist()],
         "x_b64": x_b64,
+        "x_v4_b64": x_v4_b64,
     }
 
     # ImpactNet airport_te map keyed by airport index string for sim_airports (>=50 TRAIN rows)
@@ -330,10 +390,11 @@ def export_bundle(
             int(impact_data["n_train_map"][aid]),
         ]
 
-    # Beat-the-AI pool: strictly from the 496 held-out TEST (2024-2025) airport-years
+    # Beat-the-AI pool: strictly from the 496 held-out TEST (2024-2025) airport-years using Champion probability!
     te_mask = radar_data["masks"]["test"]
     te_panel = panel.loc[te_mask].reset_index(drop=True)
-    p_te = radar_res["preds"]["te"]
+    p_te = arena_res["preds"]["champ_te"] if arena_res is not None else radar_res["preds"]["te"]
+    cnt_te = arena_res["preds"]["cnt_te"] if arena_res is not None else None
     game_rounds = []
     for i, r in te_panel.iterrows():
         game_rounds.append(
@@ -346,7 +407,9 @@ def export_bundle(
                     [int(r["n_l1"]), int(r["d_l1"])],
                 ],
                 "y": int(r["y_damage"]),
+                "n_dmg": int(r["n_damaging"]),
                 "p": round(float(p_te[i]), 6),
+                "exp_cnt": round(float(cnt_te[i]), 3) if cnt_te is not None else None,
             }
         )
 
@@ -360,9 +423,52 @@ def export_bundle(
     ap_counts = dict(loaded["airport_counts"])
     ap_counts["impact_airports_train_ge50"] = int(len(impact_data["sim_airports"]))
 
+    arena_payload = None
+    if arena_res is not None:
+        cm = arena_res["champion_model"]
+        arena_payload = {
+            "champion_rule": arena_res["champion_rule"],
+            "champion_key": arena_res["champion_key"],
+            "champion_label": arena_res["champion_label"],
+            "logreg_verdict": arena_res["logreg_verdict"],
+            "logreg_verdict_short": arena_res["logreg_verdict_short"],
+            "beats_b0_clear": arena_res["beats_b0_clear"],
+            "beats_b0_nontrivial_clear": arena_res["beats_b0_nontrivial_clear"],
+            "beats_b2_20_clear": arena_res["beats_b2_20_clear"],
+            "beats_b2_v4_clear": arena_res["beats_b2_v4_clear"],
+            "slice_meta": radar_data["slice_meta"],
+            "features_v4": arena_res["features_v4"],
+            "occlusion_families_v4": arena_res["occlusion_families_v4"],
+            "scaler_v4": {
+                "mean": arena_res["scaler_v4_mean"].tolist(),
+                "std": arena_res["scaler_v4_std"].tolist(),
+            },
+            "leaderboard": arena_res["leaderboard"],
+            "before_after": arena_res["before_after"],
+            "lift": arena_res["lift"],
+            "champion_model": {
+                "key": cm["key"],
+                "bands": cm["bands"],
+                "band_note": cm["band_note"],
+                "conformal": cm["conformal"],
+                "conformal_test_audit": cm["conformal_test_audit"],
+                "logreg_v4": cm["logreg_v4"],
+                "mlp_v4": {
+                    "hidden": cm["mlp_v4"]["hidden"],
+                    "alpha": cm["mlp_v4"]["alpha"],
+                    "nets": [{"W": n["W_np"], "b": n["b_np"]} for n in cm["mlp_v4"]["nets"]],
+                    "curves": cm["mlp_v4"]["curves"],
+                    "platt": cm["mlp_v4"]["platt"],
+                },
+                "hgb_v4": cm["hgb_v4"],
+                "blend_v4": cm["blend_v4"],
+            },
+            "count_model": arena_res["count_model"],
+        }
+
     bundle = {
         "meta": {
-            "schema_version": "3.0-signature",
+            "schema_version": "4.0-crush",
             "build_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "seed": SEED,
             "allow_enrichment": ALLOW_ENRICHMENT,
@@ -429,6 +535,7 @@ def export_bundle(
             "platt": impact_res["platt"],
         },
         "metrics": metrics,
+        "arena": arena_payload,
         "training": {
             "radar": radar_res["training_curves"],
             "impact": impact_res["training_curves"],
@@ -442,7 +549,7 @@ def export_bundle(
         "mutations": mutations_data,
     }
 
-    clean_bundle = _sanitize(bundle)
+    clean_bundle = _sanitize(bundle, sig=6, exact_keys={"t"})
     payload = "window.STRIKESENSE = " + json.dumps(clean_bundle, separators=(",", ":"), ensure_ascii=True) + ";\n"
     out_p.write_text(payload, encoding="utf-8")
 

@@ -9,9 +9,9 @@
 
 ---
 
-## StrikeSense Web App — Local Demo Kit (Zero Network, Works from `file://`)
+## StrikeSense Web App — Local Demo Kit (v4 "CRUSH" Edition · Murmuration + Model Arena)
 
-Run the full 7-tab interactive dashboard & in-browser neural-network platform (**RadarNet** + **ImpactNet** + Signature Features **S1–S5**) locally on any laptop in **3 steps**:
+Run the full 7-tab interactive aviation intelligence platform (**Murmuration 60 fps canvas + Year Flight + 7-model Arena + Poisson CountNet + ImpactNet + Live Neural Lab + Beat the AI + Signature Features S1–S5**) locally on any laptop in **3 steps**:
 
 1. **Install Python 3.10+ & minimal dependencies:**
    ```bash
@@ -26,12 +26,16 @@ Run the full 7-tab interactive dashboard & in-browser neural-network platform (*
    - Run **`python tests/preflight.py`** before presenting to verify **`GREEN`**.
    - Press **`P`** on any screen for the **90-second Presenter Mode** bar (`Esc` to exit).
 
-### VS Code One-Click Workflow (`.vscode/`)
-- Press **`Ctrl+Shift+B`** to run the default build task **`StrikeSense: build everything`** (`python ai/run_all.py`).
-- Run **`Terminal → Run Task`**:
-  - `StrikeSense: open app` — opens `docs/index.html` directly from `file://`.
-  - `StrikeSense: serve docs` — starts `python -m http.server 8000 --bind 127.0.0.1 --directory docs` (localhost only; app still makes zero external requests).
-  - `StrikeSense: preflight check` — runs `python tests/preflight.py`.
+### VS Code Direct-Run Workflow (`.vscode/` — One Keypress!)
+Open this folder in VS Code (`C:\Users\Rocky\.gemini\antigravity\scratch\svpcet-datathon-2026`), then choose ANY one-click option:
+- **Press `F5`** → runs **`StrikeSense: Run Live Demo (Browser + Local Server)`** ([`.vscode/launch.json`](./.vscode/launch.json)) — starts `scripts/start_vscode_demo.py` on `http://127.0.0.1:8000` (auto-picks a free port if busy), builds `bundle.js` only if missing, and opens your browser directly.
+- **Press `Ctrl+Shift+B`** → runs the default build task **`StrikeSense: Start Demo (Serve & Open Browser)`** ([`.vscode/tasks.json`](./.vscode/tasks.json)).
+- **Other `Terminal → Run Task` options:**
+  - `StrikeSense: open app (zero-server file://)` — opens `docs/index.html` directly from `file://`.
+  - `StrikeSense: serve docs (http://127.0.0.1:8000)` — serves `docs/` on localhost only.
+  - `StrikeSense: build everything (python ai/run_all.py)` — rebuilds all 45 features, Model Arena, CountNet, cubes, parity vectors & runs Python/Node suites.
+  - `StrikeSense: preflight check (GREEN)` — runs `python tests/preflight.py` (default test task).
+- **Zero-dependency workspace settings:** [`.vscode/settings.json`](./.vscode/settings.json) automatically pins `.venv\Scripts\python.exe` and configures Live Server root `/docs`.
 - Recommended extensions (`.vscode/extensions.json`): **Live Server** (`ritwickdey.LiveServer`) and **Python** (`ms-python.python`).
 
 ---
