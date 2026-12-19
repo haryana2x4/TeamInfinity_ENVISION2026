@@ -9,25 +9,28 @@
 
 ---
 
-## StrikeSense Web App — Local Demo Kit (v4 "CRUSH" Edition · Murmuration + Model Arena)
+## StrikeSense Web App — Local Demo Kit (v6 "Field Guide × Flight Deck" Edition)
 
-Run the full 7-tab interactive aviation intelligence platform (**Murmuration 60 fps canvas + Year Flight + 7-model Arena + Poisson CountNet + ImpactNet + Live Neural Lab + Beat the AI + Signature Features S1–S5**) locally on any laptop in **3 steps**:
+Run the full 7-tab interactive aviation intelligence platform (**Day "Paper" & Dusk "Night Shift" themes · 15 code-drawn wildlife species plates · Murmuration 60 fps canvas · Year Flight · 7-model Arena · Poisson CountNet · ImpactNet · Live Neural Lab · Beat the AI · Signature Features S1–S5 · Sober Mode · Offline Style Guide**) locally on any laptop in **3 steps**:
 
-1. **Install Python 3.10+ & minimal dependencies:**
+1. **Install Python 3.10+ & dependencies:**
    ```bash
    pip install numpy pandas scikit-learn scipy
+   # Or install the full datathon & QA environment:
+   pip install -r requirements.txt
+   python verify_env.py
    ```
 2. **Build the verified AI models & offline data bundle (`docs/data/bundle.js`):**
    ```bash
    python ai/run_all.py
    ```
 3. **Open the app offline (zero network requests):**
-   - Double-click **`docs/index.html`**, OR run **`run_demo.bat`** (Windows) / **`./run_demo.sh`** (macOS/Linux).
-   - Run **`python tests/preflight.py`** before presenting to verify **`GREEN`**.
+   - Double-click **`docs/index.html`** (or **`docs/styleguide.html`** for the living design system guide), OR run **`run_demo.bat`** (Windows) / **`./run_demo.sh`** (macOS/Linux).
+   - Run **`python tests/preflight.py`** before presenting to verify **`GREEN`** (and `python tests/test_v6_gates.py` for full Gates G33–G39 QA).
    - Press **`P`** on any screen for the **90-second Presenter Mode** bar (`Esc` to exit).
 
 ### VS Code Direct-Run Workflow (`.vscode/` — One Keypress!)
-Open this folder in VS Code (`C:\Users\Rocky\.gemini\antigravity\scratch\svpcet-datathon-2026`), then choose ANY one-click option:
+Open this repository folder in VS Code, then choose ANY one-click option:
 - **Press `F5`** → runs **`StrikeSense: Run Live Demo (Browser + Local Server)`** ([`.vscode/launch.json`](./.vscode/launch.json)) — starts `scripts/start_vscode_demo.py` on `http://127.0.0.1:8000` (auto-picks a free port if busy), builds `bundle.js` only if missing, and opens your browser directly.
 - **Press `Ctrl+Shift+B`** → runs the default build task **`StrikeSense: Start Demo (Serve & Open Browser)`** ([`.vscode/tasks.json`](./.vscode/tasks.json)).
 - **Other `Terminal → Run Task` options:**
@@ -40,12 +43,15 @@ Open this folder in VS Code (`C:\Users\Rocky\.gemini\antigravity\scratch\svpcet-
 
 ---
 
-## Round 1 & Round 2 Repository Deliverables
+## Round 1, Round 2 & Final Submission Repository Deliverables
 
 | File | Description |
 |---|---|
+| [`docs/index.html`](./docs/index.html) | **StrikeSense PS08 v6 (`Field Guide × Flight Deck`)** — 100% offline 7-tab web app verified across Gates G1–G20 & G33–G40 (`docs/styleguide.html` living style guide, `docs/VOICE.md` copy spec). |
+| [`Infinity.ipynb`](./Infinity.ipynb) | **Round 3 Final Submission Notebook** (19 cells with rendered outputs) consolidating RadarNet, ImpactNet, and Round 3 3-class severity models strictly on the 4 SHA-256 locked starter files. |
 | [`PS08_Airport_Wildlife_Intelligence.ipynb`](./PS08_Airport_Wildlife_Intelligence.ipynb) | Complete, self-contained unified Google Colab / Jupyter notebook (27 cells, saved with rendered outputs, auto-fetches SHA-256 verified starter files in Colab, runs via `Runtime -> Run all` in ~5.4 min CPU). |
 | [`PS08_Airport_Wildlife_Intelligence_Report.pdf`](./PS08_Airport_Wildlife_Intelligence_Report.pdf) | **Concise 2-page precision summary PDF** covering (1) Source & verified full links, (2) Relevance & VALID ablation verdicts, (3) Exact dataset sizes & coverage, held-out TEST benchmarks, TreeSHAP drivers, live Risk Estimator demos, and 12/12 Quality Scorecard. |
+| [`requirements.txt`](./requirements.txt) & [`verify_env.py`](./verify_env.py) | Full Python environment manifest and automated dependency/CUDA/Playwright readiness verification script. |
 | [`reports/data_audit_report.xlsx`](./reports/data_audit_report.xlsx) | Formatted 5-sheet corporate Navy Excel Data Quality & Hygiene Audit workbook (`1_Executive_KPI`, `2_Validation_SHA256`, `3_Columns_Hygiene`, `4_Species_Size_Audit`, `5_Top_Airports`) with embedded charts. |
 | [`reports/data_quality.json`](./reports/data_quality.json) | Structured JSON cleaning & text-hygiene audit log. |
 | [`dashboard_snapshot.html`](./dashboard_snapshot.html) | Standalone interactive Plotly HTML dashboard snapshot (13 interactive charts; open in any browser without running Python). |

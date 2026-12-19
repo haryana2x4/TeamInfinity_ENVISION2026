@@ -1,10 +1,10 @@
-# StrikeSense PS08 (v4 "CRUSH" Edition) — Live Presenter Demo Script & Offline Rehearsal
+# StrikeSense PS08 (v6 "Field Guide × Flight Deck" Edition) — Live Presenter Demo Script & Offline Rehearsal
 **Team Infinity · ENVISION 2k26 · Zero-Network Offline Web Platform**
 
 ---
 
 ## Pre-Presentation Checklist (2 Minutes Before Stage)
-1. Open the repo in VS Code (`C:\Users\Rocky\.gemini\antigravity\scratch\svpcet-datathon-2026`).
+1. Open the repository folder in VS Code.
 2. Run **`python tests/preflight.py`** (or VS Code `Terminal → Run Test Task`) → confirm **`GREEN`**.
 3. Launch directly in VS Code:
    - Press **`F5`** (`StrikeSense: Run Live Demo`) OR **`Ctrl+Shift+B`** (`StrikeSense: Start Demo`), **OR**

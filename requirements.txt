@@ -1,0 +1,49 @@
+# Data & I/O
+numpy
+pandas
+polars
+pyarrow
+openpyxl
+scipy
+statsmodels
+
+# ML, Tuning & Explainability
+scikit-learn
+lightgbm
+xgboost
+catboost
+optuna
+shap
+imbalanced-learn
+
+# Vision & NLP (PyTorch with CUDA installed separately via cu126/cu128 index)
+timm
+transformers
+sentence-transformers
+albumentations
+ultralytics
+opencv-python
+pillow
+nltk
+
+# Web Scraping & HTTP
+requests
+httpx
+beautifulsoup4
+lxml
+playwright
+
+# Visualization, Interactive Apps & Notebooks
+matplotlib
+seaborn
+plotly
+streamlit
+gradio
+fastapi
+uvicorn
+jupyter
+ipykernel
+nbformat
+python-pptx
+pypdf
+pdfplumber
