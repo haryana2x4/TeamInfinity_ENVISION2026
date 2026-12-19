@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>StrikeSense | PS08 Airport Wildlife Intelligence</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230B1B33'/%3E%3Cpath d='M6 19 Q12 10 17 17 Q21 11 27 16' stroke='%2356B4E9' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"/>
+  <link rel="stylesheet" href="css/tokens.css"/>
+  <link rel="stylesheet" href="css/base.css"/>
+  <link rel="stylesheet" href="css/components.css"/>
+  <link rel="stylesheet" href="css/screens.css"/>
+</head>
+<body>
+  <a class="skip-link" href="#screen-root">Skip to main content</a>
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="topbar" role="banner">
+      <a class="brand" href="#dash" aria-label="StrikeSense home">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M3 15C7 9 11 12 12 14C14 10 18 9 21 12" stroke="#061529" stroke-width="2.6" stroke-linecap="round"/>
+            <circle cx="12" cy="18" r="2.2" fill="#061529"/>
+          </svg>
+        </span>
+        <span>
+          StrikeSense
+          <span class="brand-sub">PS08 · Team Infinity</span>
+        </span>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Primary navigation">
+        <a class="nav-tab" data-route="dash" href="#dash">Dashboard</a>
+        <a class="nav-tab" data-route="radar" href="#radar">Radar</a>
+        <a class="nav-tab" data-route="sim" href="#sim">Simulator</a>
+        <a class="nav-tab" data-route="lab" href="#lab">Lab</a>
+        <a class="nav-tab" data-route="play" href="#play">Play</a>
+        <a class="nav-tab" data-route="about" href="#about">About</a>
+        <a class="nav-tab" data-route="verdict" href="#verdict">Verdict</a>
+      </nav>
+
+      <div class="topbar-controls">
+        <button type="button" class="ctrl-btn" id="btn-receipt-mode" aria-pressed="false" title="Outline every clickable Evidence Receipt number (S1)">Receipt Mode</button>
+        <button type="button" class="ctrl-btn" id="btn-calm" aria-pressed="false" title="Freeze sky & disable animations">Calm</button>
+        <button type="button" class="ctrl-btn" id="btn-tour" title="Replay 4-step tour">Tour</button>
+      </div>
+    </header>
+
+    <div class="haze-bar" role="status" aria-live="polite">
+      <div>
+        <span class="haze-swatch" id="haze-swatch" aria-hidden="true"></span>
+        <span id="haze-legend">Fog of the Unknown (S2): loading computed uncertainty...</span>
+      </div>
+      <div style="color:var(--text-muted);">Click any underlined number for its S1 Evidence Receipt</div>
+    </div>
+
+    <main id="screen-root" class="main-content" tabindex="-1"></main>
+
+    <footer class="app-footer" role="contentinfo">
+      <div id="footer-meta">StrikeSense PS08 · Team Infinity · ENVISION 2k26</div>
+      <div>Estimate from voluntarily reported FAA strike records. Decision support only, not a guarantee.</div>
+    </footer>
+  </div>
+
+  <div id="finn-widget" class="finn-widget no-print"></div>
+
+  <!-- Ordered classic scripts so double-clicking docs/index.html works from file:// -->
+  <script src="data/bundle.js" defer></script>
+  <script src="js/copy.js" defer></script>
+  <script src="js/receipts.js" defer></script>
+  <script src="js/ai.js" defer></script>
+  <script src="js/stats.js" defer></script>
+  <script src="js/charts.js" defer></script>
+  <script src="js/sky.js" defer></script>
+  <script src="js/mascot.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/router.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/radar.js" defer></script>
+  <script src="js/simulator.js" defer></script>
+  <script src="js/lab.js" defer></script>
+  <script src="js/game.js" defer></script>
+  <script src="js/about.js" defer></script>
+  <script src="js/verdict.js" defer></script>
+  <script src="js/presenter.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

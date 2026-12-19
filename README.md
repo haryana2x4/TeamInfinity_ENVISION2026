@@ -1,20 +1,42 @@
-# PS08 | Airport Wildlife Intelligence: Predicting Aircraft-Wildlife Collision Risks
+# PS08 | StrikeSense — Airport Wildlife Intelligence (Team Infinity · ENVISION 2k26)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haryana2x4/TeamInfinity_ENVISION2026/blob/main/PS08_Airport_Wildlife_Intelligence.ipynb)
 
 - **Google Colab Link:** https://colab.research.google.com/github/haryana2x4/TeamInfinity_ENVISION2026/blob/main/PS08_Airport_Wildlife_Intelligence.ipynb
 
-**ENVISION 2k26 Datathon (TECHNEX '26) — Team Infinity Unified End-to-End Decision-Support System**
-
-> **Problem Statement (Organiser Wording):**
-> Estimate wildlife-strike risk for airport and time-period combinations from historical records. Handle missing values, duplicates, inconsistent categories, class imbalance and voluntary-reporting bias. Show which factors drive the estimate. Present monitoring and prevention priorities in an interactive dashboard. 24-hour target: enter an airport and time-related features, estimate a defined risk category, show the contributing factors. It is decision support, never autonomous.
-
-> **Honest Interpretation Notice:**
-> Every risk estimate produced by this project **estimates the chance that a damaging strike is REPORTED at this airport in this period, from voluntarily reported records**. It never claims to predict accidents autonomously, and serves strictly as decision support for wildlife safety teams.
+> **Honest Interpretation Notice (Rule R5):**
+> Estimate from voluntarily reported FAA strike records. Decision support only, not a guarantee.
 
 ---
 
-## Repository Deliverables
+## StrikeSense Web App — Local Demo Kit (Zero Network, Works from `file://`)
+
+Run the full 7-tab interactive dashboard & in-browser neural-network platform (**RadarNet** + **ImpactNet** + Signature Features **S1–S5**) locally on any laptop in **3 steps**:
+
+1. **Install Python 3.10+ & minimal dependencies:**
+   ```bash
+   pip install numpy pandas scikit-learn scipy
+   ```
+2. **Build the verified AI models & offline data bundle (`docs/data/bundle.js`):**
+   ```bash
+   python ai/run_all.py
+   ```
+3. **Open the app offline (zero network requests):**
+   - Double-click **`docs/index.html`**, OR run **`run_demo.bat`** (Windows) / **`./run_demo.sh`** (macOS/Linux).
+   - Run **`python tests/preflight.py`** before presenting to verify **`GREEN`**.
+   - Press **`P`** on any screen for the **90-second Presenter Mode** bar (`Esc` to exit).
+
+### VS Code One-Click Workflow (`.vscode/`)
+- Press **`Ctrl+Shift+B`** to run the default build task **`StrikeSense: build everything`** (`python ai/run_all.py`).
+- Run **`Terminal → Run Task`**:
+  - `StrikeSense: open app` — opens `docs/index.html` directly from `file://`.
+  - `StrikeSense: serve docs` — starts `python -m http.server 8000 --bind 127.0.0.1 --directory docs` (localhost only; app still makes zero external requests).
+  - `StrikeSense: preflight check` — runs `python tests/preflight.py`.
+- Recommended extensions (`.vscode/extensions.json`): **Live Server** (`ritwickdey.LiveServer`) and **Python** (`ms-python.python`).
+
+---
+
+## Round 1 & Round 2 Repository Deliverables
 
 | File | Description |
 |---|---|

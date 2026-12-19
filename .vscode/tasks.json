@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "StrikeSense: build everything",
+      "type": "shell",
+      "command": "python",
+      "args": ["ai/run_all.py"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "StrikeSense: open app",
+      "type": "shell",
+      "windows": {
+        "command": "cmd",
+        "args": ["/c", "start", "", "${workspaceFolder}\\docs\\index.html"]
+      },
+      "osx": {
+        "command": "open",
+        "args": ["${workspaceFolder}/docs/index.html"]
+      },
+      "linux": {
+        "command": "xdg-open",
+        "args": ["${workspaceFolder}/docs/index.html"]
+      },
+      "presentation": {
+        "reveal": "silent"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "StrikeSense: serve docs",
+      "type": "shell",
+      "command": "python",
+      "args": ["-m", "http.server", "8000", "--bind", "127.0.0.1", "--directory", "docs"],
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "StrikeSense: preflight check",
+      "type": "shell",
+      "command": "python",
+      "args": ["tests/preflight.py"],
+      "presentation": {
+        "reveal": "always"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

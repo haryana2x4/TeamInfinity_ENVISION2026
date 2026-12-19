@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>StrikeSense | Browser Parity & Cube Test Runner</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0B1B33; color: #F4F8FF; margin: 24px; line-height: 1.5; }
+    .box { max-width: 780px; margin: 0 auto; background: rgba(12,24,48,0.85); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 20px; }
+    .pass { color: #7CFFD4; font-weight: 800; }
+    .fail { color: #FFC6A5; font-weight: 800; }
+    code { background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; }
+    pre { background: rgba(0,0,0,0.35); padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>StrikeSense Browser Parity Test (Gate G6)</h1>
+    <div id="status">Running 400 JS vs Python parity assertions...</div>
+    <pre id="details"></pre>
+    <p><a href="index.html" style="color:#56B4E9;">&larr; Back to StrikeSense App</a></p>
+  </div>
+  <script src="data/bundle.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/stats.js"></script>
+  <script>
+    (function () {
+      var stEl = document.getElementById("status");
+      var detEl = document.getElementById("details");
+      if (!window.STRIKESENSE) {
+        stEl.innerHTML = '<span class="fail">FAIL: window.STRIKESENSE bundle not loaded.</span>';
+        return;
+      }
+      var t0 = performance.now();
+      var res = window.StrikeAI.runParityCheck(window.STRIKESENSE);
+      var dt = performance.now() - t0;
+      var agg0 = window.StrikeStats.aggregateDashboard(window.STRIKESENSE, {
+        yearMin: 1990, yearMax: 2025, include2026: false, states: [], groups: [], damages: []
+      });
+      var cubeOk = agg0.kpis.reports === window.STRIKESENSE.meta.rows_1990_2025;
+      var allOk = res.pass && cubeOk;
+      window.STRIKESENSE_PARITY_RESULT = { parity: res, cubeOk: cubeOk, allOk: allOk, elapsedMs: dt };
+      stEl.innerHTML = allOk
+        ? '<span class="pass">PASS — All 400 neural-network parity vectors &amp; cube reconciliation checks passed in ' + dt.toFixed(1) + ' ms.</span>'
+        : '<span class="fail">FAIL — Parity or cube mismatch detected.</span>';
+      detEl.textContent = JSON.stringify(window.STRIKESENSE_PARITY_RESULT, null, 2);
+    })();
+  </script>
+</body>
+</html>

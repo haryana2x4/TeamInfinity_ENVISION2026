@@ -1,0 +1,585 @@
+=====================================================================
+STRIKESENSE | PS08 AIRPORT WILDLIFE INTELLIGENCE | MASTER SPEC v2
+Real AI model + full dashboard + playful sky-themed UI
+Team Infinity | ENVISION 2k26 | supersedes PS08_NEXT_ROUND prompt v1
+=====================================================================
+Save this file as documentation/PS08_STRIKESENSE_SPEC_v2.txt in the
+repo. Then paste PASTE_THIS_FIRST_ANTIGRAVITY.txt into Antigravity.
+
+---------------------------------------------------------------------
+0. OPERATING MODE: "PEAK"
+---------------------------------------------------------------------
+You are a small elite team: ML engineer, data engineer, front-end
+designer, QA engineer. Work like this:
+ 0.1 THINK IN CONTRACTS. The data bundle (Section 8) is the contract
+     between the Python pipeline and the web app. Write it first.
+ 0.2 BUILD IN PARALLEL with the agents in Section 14.
+ 0.3 VERIFY WITH TOOLS, never by belief: run code, run tests, open the
+     app in the browser, click everything, read the console and the
+     network panel, take screenshots, record a short walkthrough.
+ 0.4 LOOP UNTIL THE GATES PASS (Section 15). Do not stop at "it runs".
+ 0.5 THREE REVIEW PASSES, mandatory:
+     Judge pass   - act as a strict hackathon judge; list 15 weaknesses
+                    in model, dashboard, UI, honesty; fix the top 8.
+     Red-team pass- try to break R4/R5 (typed-in numbers, forbidden
+                    phrases, leakage, silent filters); fix all hits.
+     Polish pass  - alignment, spacing, copy, empty states, animation
+                    timing, keyboard use, mobile view.
+ 0.6 NO HALF-FINISHED WORK: no TODO, FIXME, "lorem", dead buttons, or
+     placeholder charts in the final code.
+ 0.7 Decide small things yourself and log them in
+     documentation/DECISIONS.md. Ask the human only in the cases of R7.
+ 0.8 Produce the artifacts Antigravity supports: implementation plan,
+     task list, walkthrough with screenshots or a recording.
+
+PRIORITIES
+ P0 (must ship, in this order): data checks -> RadarNet -> ImpactNet ->
+    data bundle -> DASHBOARD -> Radar screen -> Simulator screen ->
+    sky scene and design system -> About/model cards -> tests and gates
+ P1: Training Lab (live in-browser training), Beat the AI game, mascot,
+    onboarding tour, shareable links, airport compare
+ P2: result-card PNG export, confetti, extra copy variants
+ If time runs short, cut from the bottom. Never cut P0.
+
+---------------------------------------------------------------------
+1. WHAT EXISTS AND WHAT WE LEARNED (indicative, recompute everything)
+---------------------------------------------------------------------
+The Colab notebook PS08_Airport_Wildlife_Intelligence.ipynb cleaned the
+data and compared 11 models; ensemble TEST PR-AUC 0.8807 versus the
+airport-prior baseline 0.8589 (airport-year damaging target, TEST
+2024-2025). It stays untouched. Pre-checks on the same four files for
+THIS project showed:
+ - a plain 20-feature small neural network reaches TEST PR-AUC about
+   0.877 (ROC-AUC about 0.81): the ensemble is not needed
+ - Platt calibration fixes a drift (fitted a about 1.29, b about 0.43)
+ - bands from the calibrated probability were monotone on TEST:
+   observed damaging rate about 0.21 / 0.51 / 0.91 (LOW/MOD/HIGH)
+ - split-conformal at 90% covered about 0.90 of TEST with about 60%
+   confident (single-answer) calls
+ - the 5 networks' disagreement (min to max) averages about 0.11 and
+   correlates about 0.23 with the error: usable as an "AI agreement"
+   indicator
+ - strike-level damage model (ImpactNet) reached TEST ROC-AUC about 0.83
+   and PR-AUC about 0.37 against a base of 0.0635
+ - A "serious damage" (S or D) head is NOT reliable: among damaging
+   strikes the serious share fell from 16.8% (TRAIN 2010-2021) to 3.9%
+   (TEST), and a composed estimate averaged 2.65% versus 0.25% observed.
+   So serious damage is shown only as descriptive statistics.
+ - training a 20-32-16-1 network in plain JavaScript takes about 2.7 s
+   for 40 epochs and a 3-network average reached TEST ROC-AUC about 0.80
+   and PR-AUC about 0.87: a live in-browser Training Lab is feasible
+
+---------------------------------------------------------------------
+2. HARD RULES (breaking any one means failure)
+---------------------------------------------------------------------
+R1  NO KAGGLE. No Kaggle data, notebooks, API or kagglehub.
+R2  NO AI-GENERATED, SYNTHETIC, PRESET OR PREDEFINED DATA. No Faker, no
+    make_* generators, no typed-in statistics, no example outputs
+    written by hand, no placeholder numbers or demo rows anywhere.
+R3  GIVEN DATA ONLY. Every calculation, model input, chart and sentence
+    uses ONLY the four files in ./data/ after SHA-256 verification. No
+    OurAirports, TAF, NOAA, flyways, runways or any other source, at
+    build time or run time. ai/config.py contains ALLOW_ENRICHMENT =
+    False and nothing reads it as True. The running app makes zero
+    network requests: no CDN, no web fonts, no remote images, no API.
+R4  EVERY NUMBER IS COMPUTED. Numbers come from Python at build time
+    (stored in the bundle) or from the bundle in the browser. Sentences
+    are templates with computed values inserted. Allowed constants:
+    layout and styling values (colours, state-map tile positions, emoji
+    per species group, copy text without numbers), each marked
+    "LAYOUT CONSTANT, NOT DATA". The sanity numbers quoted in this spec
+    must never appear in the app or in docs unless recomputed.
+R5  HONEST WORDING. Never say "predicts accidents", "guarantees",
+    "safe airport", "dangerous airport". Required on the Radar card, the
+    Simulator card and in About: "Estimate from voluntarily reported FAA
+    strike records. Decision support only, not a guarantee." Playful
+    tone is welcome; jokes about injuries or deaths are not.
+R6  NO GIT REMOTE, NO PUSH, NO PUBLISHING until the human sends exactly:
+    VERIFIED - PUSH TO https://github.com/haryana2x4/TeamInfinity_ENVISION2026
+    Work on local branch strikesense-app. Never touch main.
+R7  STOP AND ASK only for: a SHA-256 or fingerprint mismatch; a model
+    stuck below its sanity floor after two serious fix attempts; a
+    parity test you cannot fix; the GitHub gate.
+R8  TEST data is used once, at the end, for reporting. Choosing
+    hyperparameters, bands, calibration, conformal thresholds, features
+    or copy based on TEST numbers is forbidden.
+
+---------------------------------------------------------------------
+3. REPOSITORY LAYOUT (add; leave existing files alone)
+---------------------------------------------------------------------
+ai/             config.py data.py panel.py train_radar.py
+                train_impact.py cubes.py evaluate.py export_web.py
+                parity_vectors.py run_all.py
+docs/           THE APP (GitHub Pages serves /docs)
+                index.html  test.html
+                css/  tokens.css base.css components.css screens.css
+                js/   app.js router.js state.js ai.js stats.js
+                      charts.js sky.js mascot.js dashboard.js radar.js
+                      simulator.js lab.js game.js copy.js
+                data/ bundle.js (generated)  bundle.schema.md
+documentation/  PS08_STRIKESENSE_SPEC_v2.txt MODEL_CARD.md DECISIONS.md
+                BUILD_LOG.md IMPLEMENTATION_PLAN.md DEMO_SCRIPT.md
+                JUDGE_QA.md QA_REPORT.md screenshots/
+tests/          test_data.py test_leakage.py test_parity.py test_bundle.py
+                e2e checklist script or notes
+Python: numpy, pandas, scikit-learn, scipy only. One command:
+ python ai/run_all.py     (target under 10 minutes on a laptop CPU)
+ = verify hashes -> panels -> CV grid -> train -> calibrate ->
+   evaluate -> cubes -> export bundle -> parity vectors -> tests
+Then double-click docs/index.html (works from file://).
+
+---------------------------------------------------------------------
+4. DATA CHECKS AND RULES (first step of run_all.py; asserts)
+---------------------------------------------------------------------
+4.1 SHA-256 (stop on mismatch)
+ ROWS wildlife_strike_rows_1990_2026_csv.gz
+      dc01026bf2f1f8931b707c5437eb7dcad64fcd4ec79e069049f6ed122ab4b9e5
+ AGG2 wildlife_strikes_by_airport.csv
+      8646ff4272a98148db0d642fdae116d4b661593940a05fabf497909fd868ac44
+ AGG1 wildlife_strikes_by_year.csv
+      4b489030f59829156bd0b4b4a19503762375b194aca9b481f7e466eb47833842
+ AGG3 wildlife_top_species.csv
+      92684a45bd87b6d7fbb6b533832d3e14c87540678bd980989b05c7ce45940cff
+4.2 Fingerprint of ROWS (read dtype=str, keep_default_na=False)
+ 354,556 rows; columns incident_year, airport_id, airport, state,
+ damage_level, fatalities, species_id, species; years 1990-2026; rows
+ 1990-2025 = 343,557; rows 2026 = 10,999; airport_id "ZZZZ" = 48,013;
+ damage_level N 207,257 | blank 125,089 | M? 8,911 | M 8,795 | S 4,413
+ | D 91; rows with fatalities 25 (sum 52); exact-duplicate rows 204,534;
+ species starting "Unknown" 140,471.
+4.3 AGG1, AGG2, AGG3 are derived from ROWS. Recompute them from ROWS on
+ the RAW ids and assert equality (37 years; 456 airports = ids with at
+ least 50 reports minus "ZZZZ" and "KDEN*"; 12 species). Never use
+ them as model input.
+4.4 Rules
+ - Keep exact duplicate rows (no incident id; they are real strikes).
+ - Unknown airport = airport_id in {"ZZZZ", ""}: excluded from every
+   airport-level view and model; kept in national and state totals
+   (state "" shown as "Unknown").
+ - Foreign airports (state "FN") are excluded from both models and from
+   airport lists; kept in national totals.
+ - Never strip "*"; "KDEN*" (Denver Stapleton) is its own airport.
+ - Blank damage_level = UNKNOWN ("U"), never "no damage".
+ - damaging = {M, M?, S, D}; serious = {S, D}; fatalities is an outcome
+   and never an input.
+ - Year 2026 is partial: never a label or a split member. It feeds the
+   2026 forecast features and a "2026 reports so far" counter only.
+ - Airport display name = most frequent name per airport_id.
+ - species_group built by code from the 974 observed names with a
+   visible rules dictionary. Groups: Gulls, Waterfowl, Raptors,
+   Vultures, Doves/Pigeons, Swallows/Swifts, Songbirds, Shorebirds,
+   Herons/Cranes, Other birds, Unknown bird, Bats, Mammals, Reptiles,
+   Other. Mapping coverage of known (non-"Other") names must be at
+   least 95% of rows; print the 20 largest "Other" names.
+
+---------------------------------------------------------------------
+5. AI MODEL A: RADARNET (airport and year risk)
+---------------------------------------------------------------------
+Question: for airport X in year T, how likely is it that at least one
+DAMAGING strike is REPORTED?
+5.1 Panel
+ Eligible = known id, not FN, at least 100 reports in 2000-2021. EXPECT
+ EXACTLY 248 (assert). Grid = eligible x years 1990-2026, zero-filled.
+ y_damage(t) = at least one damaging strike in t; labels 2000-2025.
+ TRAIN 2000-2021 = 5,456 | VALID 2022-2023 = 496 | TEST 2024-2025 = 496
+ (assert). Base rates .509 / .585 / .605 (tolerance .002). Also build
+ unlabeled rows for 2026 (forecast).
+5.2 The 20 inputs for year t (only years <= t-1)
+ n_l1 n_l2 n_l3        reports in t-1, t-2, t-3
+ d_l1 d_l2 d_l3        damaging strikes in t-1, t-2, t-3
+ s_l1 s_l2 s_l3        serious strikes in t-1, t-2, t-3
+ dshare_l1             d_l1 / n_l1 (0 if n_l1 = 0)
+ n_r3 n_r5 d_r3 d_r5   mean over previous 3 / 5 years (min_periods=1)
+ exp_dyr               share of years <= t-1 with a damaging strike
+ exp_n                 expanding mean of yearly reports to t-1
+ unkd_l1               t-1 share of reports with blank damage level
+ unks_l1               t-1 share of reports with species "Unknown..."
+ nat_n_l1              national report count in t-1 (all rows)
+ nat_d_l1              national damaging share in t-1 (all rows)
+ log1p on every count-valued input (lags, rolling means, exp_n,
+ nat_n_l1). StandardScaler fitted on TRAIN only. FORBIDDEN inputs: the
+ calendar year, anything from t or later, fatalities.
+5.3 Training (this is "training the AI of our system")
+ a) Expanding-window yearly CV inside TRAIN (validate on each of
+    2016..2021, training on all earlier years from 2000) over a small
+    grid: hidden_layer_sizes in {(16,), (32,16), (64,32)} x alpha in
+    {1e-3, 1e-2, 1e-1}. Pick by mean CV PR-AUC; tie -> smaller network.
+    Save the grid table into the bundle and the model card.
+ b) Final model: sklearn MLPClassifier(activation="relu",
+    early_stopping=True, validation_fraction=0.15, max_iter=400) with
+    the chosen size and alpha. Train 5 copies (random_state 0..4) and
+    average their probabilities. Save every copy's loss curve and
+    validation score per epoch.
+ c) Platt calibration on VALID: p = sigmoid(a * logit(p_avg) + b).
+ d) Risk bands: LOW p<0.33 <= MODERATE <0.67 <= HIGH. On VALID each
+    band must hold at least 3% of rows and the observed damaging rate
+    must rise with the band; if not, adjust the cut-offs using VALID
+    only and log why.
+ e) CONFIDENCE (split conformal, alpha 0.10, VALID): nonconformity
+    = 1 - p(true class); q = the ceil((n+1)(1-alpha))/n quantile. For a
+    new p, "Yes" is in the set if 1-p <= q, "No" if p <= q. Single-answer
+    set = "Confident", both = "Toss-up". Store q. Audit coverage and the
+    confident share on TEST.
+ f) AI AGREEMENT: for each prediction show the min and max of the 5
+    networks after the same Platt map.
+5.4 Baselines (computed and shown): B0 airport prior (TRAIN damaging-year
+ frequency of the airport); B2 logistic regression (C = 0.3) on the same
+ inputs.
+5.5 Sanity floor: B0 PR-AUC must equal 0.8589 on TEST and 0.8454 on
+ VALID (+/- 0.0005): that proves the panel matches the notebook. RadarNet
+ TEST PR-AUC below 0.85 or above 0.95 means a bug or leakage: find it.
+
+---------------------------------------------------------------------
+6. AI MODEL B: IMPACTNET (damage if a strike happens)
+---------------------------------------------------------------------
+Question: for a strike by species S at airport X whose damage level was
+recorded, what is the chance it is recorded as damaging (M, M?, S, D)?
+6.1 Rows: damage_level not blank, known airport, not FN, year <= 2025.
+ TRAIN 2010-2021 = 73,566 | VALID 2022-2023 = 15,991 | TEST 2024-2025
+ = 20,667 (assert). TEST damaging share about 0.0635. (2010 start:
+ the damaging share drifted from about 16% in 2000 to 6-9% after 2010.)
+6.2 Inputs: one-hot of species_id with at least 30 TRAIN rows (expect
+ 157), everything else OTHER; airport_te = (sum_damaging + 20*m0)/(n+20)
+ from TRAIN only (m0 = TRAIN damaging rate, unseen airport -> m0);
+ ap_logn = log1p(TRAIN rows at airport)/6.
+6.3 Model: MLPClassifier((16,), alpha=1e-3, early_stopping=True,
+ validation_fraction=0.12, n_iter_no_change=8, max_iter=200), 5 seeds
+ averaged, Platt calibration on VALID. Save loss curves.
+6.4 Baselines: TRAIN base rate; smoothed species-only observed rate;
+ logistic regression on the same inputs.
+6.5 Checks: TEST ROC-AUC >= 0.78; PR-AUC >= 2.5 x base; species-level
+ calibration gap on TEST (rows grouped by species, species with >= 100
+ TEST rows, weighted mean |mean p - observed rate|) <= 0.02
+ (pre-check about 0.010).
+6.6 Display rule: next to every ImpactNet estimate show the observed
+ rate and n for that species in 2010-2021 AND in 2022-2025 (descriptive
+ only; the model is calibrated to the recent era, so the two observed
+ rates may differ).
+6.7 No model for serious damage (see Section 1). Show descriptive serious
+ shares by species group and species with Wilson 95% intervals, hiding
+ n < 20, and state the drift fact (computed) in About.
+
+---------------------------------------------------------------------
+7. EVALUATION AND MODEL CARD (ai/evaluate.py)
+---------------------------------------------------------------------
+For each model and baseline on VALID and TEST: PR-AUC, ROC-AUC, Brier,
+log-loss, expected calibration error, reliability points, band table
+(share, mean p, observed rate with Wilson 95%). 95% intervals from an
+AIRPORT-CLUSTERED bootstrap (1,000 repeats, fixed seed; ImpactNet
+clustered by airport too). Slices for RadarNet: report-volume quartile
+(from TRAIN), region type, year. Permutation importance on TEST for
+RadarNet by feature family: Recent history (lags and rolling), Long-run
+track record (exp_dyr, exp_n), Report volume, Data quality (unkd_l1,
+unks_l1), National context. Write documentation/MODEL_CARD.md from
+these values by code. State plainly whether RadarNet clearly beats B0.
+
+---------------------------------------------------------------------
+8. THE DATA BUNDLE CONTRACT (docs/data/bundle.js)
+---------------------------------------------------------------------
+Agent A writes docs/data/bundle.schema.md FIRST (within the first 20
+minutes) and Agent B builds against it. Keys may be added; never rename
+or reshape a key without updating the schema file and DECISIONS.md.
+Format: window.STRIKESENSE = {...}; (so it works from file://). Large
+numeric arrays are flat arrays or base64-encoded Float32/Int32 with
+decoders in js/ai.js. Floats rounded to 6 significant digits.
+ meta     build_utc, seed, files[{name, role, bytes, sha256}],
+          rows_total, rows_1990_2025, rows_2026, years, partial_year,
+          splits for both models, forbidden-input list
+ dict     states[], groups[], damage["N","M","M?","S","D","U"],
+          eras["1990-2009","2010-2025"], airports[{id,name,state}]
+          (array index = airport index "a"), species[{id,name,group,
+          n_train,obs_train,n_recent,obs_recent,kept}]
+ cubes    ysgd {cols:[y,s,g,d,n], data[]}   year x state x group x damage
+                (about 37,500 cells)
+          ayd  {cols:[a,y,d,n], data[]}     airport x year x damage for
+                airports with >= 50 reports (about 425 airports)
+          aegd {cols:[a,e,g,d,n], data[]}   airport x era x group x damage
+ radar    features[20], scaler{mean,std}, nets[5]{W[3],b[3]},
+          platt{a,b}, bands[2], conformal{alpha,q}, eligible[idx],
+          rows{a[], year[], split[], label[], x_b64} (raw log inputs for
+          all 248 x 2000-2026), cv_grid[], families map
+ impact   species_kept[], other_index, airport_te{a: [te, logn]},
+          m0, smoothing, nets[5], platt{a,b}
+ metrics  radar{valid,test,bands,reliability,slices,importance},
+          impact{...}, baselines{...}, conformal_audit{...}
+ training radar[5]{loss[],val[]}, impact[5]{loss[],val[]}
+ game     rounds[{a, year, prev[[n,d]x3], y, p}] (TEST airport-years)
+ stats    drift series per year (reports, damaging share of known,
+          unknown-damage share, ZZZZ share, distinct airports),
+          concentration (top 1/5/10% share), fatalities summary,
+          species hazard tables (all eras)
+Budget: bundle at most 10 MB; docs/ at most 14 MB.
+PARITY: parity_vectors.py writes 200 random rows per model with Python
+probabilities. docs/test.html and Node (if installed) recompute them
+with js/ai.js; max abs difference must be <= 1e-4. About shows PASS.
+
+---------------------------------------------------------------------
+9. THE DASHBOARD (P0, the most important screen)
+---------------------------------------------------------------------
+Everything is computed in the browser from the cubes, so every filter
+works instantly with no spinner. Pure JS aggregation in js/stats.js with
+Wilson intervals.
+9.1 Layout (desktop; mobile turns the filter panel into a drawer)
+ +-------------------------------------------------------------------+
+ | StrikeSense  [Dashboard][Radar][Simulator][Lab][Play][About] Calm |
+ +-----------+-------------------------------------------------------+
+ | FILTERS   | KPI cards: Reports | Damaging share | Unknown damage  |
+ | Years     |            | Airports reporting | Fatal-event reports |
+ | State     +-------------------------+-----------------------------+
+ | Groups    | Trend: reports (bars) + | Species groups: damaging    |
+ | Damage    | damaging share (line)   | share bars with 95% bands   |
+ | Airport + +-------------------------+-----------------------------+
+ | [Reset]   | State tile map          | Severity mix (stacked)      |
+ | active    +-------------------------+-----------------------------+
+ | chips     | Airport leaderboard     | Priorities panel            |
+ |           +-------------------------+-----------------------------+
+ |           | Insight cards (6, auto-written from current filters)  |
+ +-----------+-------------------------------------------------------+
+9.2 Filters: F1 year range (default 1990-2025; 2026 is an opt-in toggle
+ labelled partial), F2 state (multi), F3 species group (multi), F4
+ damage level (N, M, M?, S, D, Unknown; multi), F5 airport (pick one, or
+ compare up to 3). Active-filter chips with remove buttons. "Season" is
+ impossible (no month in the data): show an info chip that says so.
+9.3 Which widget reacts to which filter (print this as small "applies
+ to" hints on each card)
+ KPIs, trend, group bars, severity mix, state map  -> F1 F2 F3 F4 (ysgd)
+ Airport leaderboard   -> F1 F2 F4 (ayd); species filter not applied
+ Airport detail and compare -> F1 F4 (ayd) plus F3 F4 on all years
+ (aegd, with the era split)
+9.4 KPIs: total reports; damaging share = damaging / reports with a
+ known damage level; unknown-damage share; airports reporting (needs
+ ayd); reports with fatalities (descriptive only). Each KPI shows its
+ denominator on hover.
+9.5 Charts (hand-drawn SVG, responsive, animated on filter change)
+ - Trend: reports per year (bars) and damaging share (line); mark 2020;
+   mark the partial 2026 if enabled; annotate the drift.
+ - Species groups: damaging share with Wilson 95% bands; sort by n;
+   hide n < 20; tooltip gives n and the unknown-damage share.
+ - Severity mix: N / M / M? / S / D / Unknown stacked share per era.
+ - State tile map: one tile per state (US states + DC; territories in a
+   small strip), colour = damaging share, size = reports class; tile
+   positions are LAYOUT CONSTANTS. Click a tile = state filter.
+ - Airport leaderboard: sortable table, columns reports, damaging
+   share, Wilson lower bound, unknown share, first and last year;
+   default sort by Wilson lower bound with n >= 100 (so tiny samples do
+   not top the list); click = airport detail.
+ - Airport detail panel: reports and damaging per year, species-group
+   mix by era, link to open the airport in Radar and in Simulator.
+ - Compare (P1): up to 3 airports as small multiples with a shared axis.
+9.6 Priorities panel (data-derived only): for the current scope (state,
+ airport, or national) list the top 3 species groups by damaging count
+ with n and Wilson interval; the last-5-years versus previous-5-years
+ change in damaging strikes; an unknown-species warning above 40%;
+ and an evidence label High / Medium / Low from n. Wording is a
+ template; no advice that is not a sentence generated from those
+ numbers.
+9.7 Insight cards: six templates, each filled from the current filters
+ and each with a "how computed" popover:
+ I1 scope summary: reports, share with recorded damage, damaging share.
+ I2 drift: reports changed x-fold while the damaging share moved from
+    a% to b%; warn that damage coding drifted so eras are not
+    comparable.
+ I3 top group by damaging count with its share and interval.
+ I4 top state by damaging count and by Wilson lower bound (n >= 100).
+ I5 data-quality: unknown-airport, unknown-damage, unknown-species
+    shares.
+ I6 airport spotlight: highest Wilson lower bound with n >= 100.
+9.8 Empty and error states for every widget (no data after filters).
+
+---------------------------------------------------------------------
+10. RADAR AND SIMULATOR SCREENS (P0)
+---------------------------------------------------------------------
+10.1 RADAR (RadarNet)  +----------------------------------------------+
+ | Airport [search v]  Year [2022][2023][2024][2025][2026 forecast]  |
+ | +---------------+  Band badge + icon + label   Confidence chip     |
+ | |  GAUGE  p%    |  "AI agreement: lo% to hi%"                      |
+ | +---------------+  Observed TEST rate of this band: x%             |
+ | Why: occlusion bars by family (up / down)    What-if sliders (P1)  |
+ | History chart | Priorities (airport scope) | R5 sentence           |
+ +----------------------------------------------------------------+
+ - Years 2022-2025 are held-out backtests: show the real outcome beside
+   the estimate. 2026 is a forecast built from reports through 2025;
+   label it and show "2026 reports so far: n" (partial).
+ - Occlusion: replace one family's inputs by their TRAIN means (scaled
+   zero) and report the change in calibrated probability, computed in
+   the browser from the real networks.
+ - What-if (P1): sliders for n_l1 and d_l1; recompute dshare_l1; other
+   inputs fixed; label "approximate".
+ - Airports outside the 248: "INSUFFICIENT HISTORY", no number.
+10.2 SIMULATOR (ImpactNet)
+ - Pick an animal (grouped list with search and an emoji per group) and
+   an airport (airports with at least 50 TRAIN rows, plus "Other
+   airport"). Output: calibrated chance of recorded damage on an
+   animated impact meter; observed rates and n (Section 6.6); a ranked
+   bar list of the 8 species with the nearest observed frequency at
+   that airport; "species effect versus airport effect" (probability
+   with airport inputs set to the TRAIN mean); the airport's 2026 Radar
+   band; the R5 sentence.
+ - Unknown species ("Unknown bird - small" etc.) are valid choices.
+
+---------------------------------------------------------------------
+11. P1 FEATURES
+---------------------------------------------------------------------
+11.1 TRAINING LAB ("watch the AI learn"): train a 20-32-16-1 network in
+ the browser from the labelled panel in the bundle (TRAIN rows), Adam,
+ lr 0.003, batch 64, L2 1e-3, 40 epochs, ReLU, sigmoid output. Time-
+ slice on the main thread (about 12 ms chunks per animation frame) or
+ use a Blob worker; do NOT load a worker from a file URL (file:// blocks
+ it). Show the live loss curve, a counter of epochs, then VALID and
+ TEST PR-AUC and ROC-AUC computed in JS next to the shipped RadarNet
+ numbers, with a note that one small network trained live differs
+ slightly. Button "Train again" with a new seed; a "Train 3 and
+ average" option. About 3 s per network is expected.
+11.2 BEAT THE AI: 10 rounds from the 496 TEST airport-years (never
+ trained on): 5 damaging and 5 non-damaging, chosen with a seeded
+ generator tagged UI-RANDOM-ONLY. Show airport, state, previous 3 years
+ (reports, damaging). Player answers Yes/No to "damaging strike reported
+ that year?". Reveal truth, AI probability and verdict (AI says Yes at
+ p >= 0.5); end screen with both scores, computed. Personal best in
+ localStorage (try/catch).
+11.3 MASCOT "Finn": a small SVG bird drawn in code, idle blink, reacts
+ to the band (calm, alert, startled), speaks templated tips from the
+ current computed values. Never covers content; can be hidden.
+11.4 ONBOARDING TOUR: 4 steps on first visit (localStorage flag), skip
+ anytime. SHAREABLE LINKS: hash routing for every screen and its main
+ inputs (#radar?a=KDEN&y=2025, #dash?y0=2010&y1=2025&g=Gulls).
+
+---------------------------------------------------------------------
+12. DESIGN SYSTEM AND SKY SCENE
+---------------------------------------------------------------------
+12.1 Tokens (css/tokens.css; all LAYOUT CONSTANTS)
+ Type: system-ui stack, tabular numerals; scale 12 14 16 20 28 44 px.
+ Space: 8 px grid. Radius 16 px cards, 999 px chips. Motion: 150 ms
+ hover, 300 ms state changes, 600 ms scene changes, easing
+ cubic-bezier(.2,.8,.2,1).
+ Panels: solid-ish dark glass, background rgba(12,24,48,0.66), blur
+ 14 px, 1 px border rgba(255,255,255,0.18), white text. This keeps
+ contrast at 4.5:1 or better on every sky state.
+ Band colours (colour-blind-safe, Okabe-Ito): LOW #009E73, MODERATE
+ #E69F00, HIGH #D55E00. Every band also has an icon and a text label.
+ Accent #56B4E9; neutral ramp from #0B1B33 to #F4F8FF.
+12.2 Sky scene (js/sky.js, canvas behind everything, aria-hidden)
+ - Layers: gradient sky, sun or moon glow, 3 cloud layers (parallax),
+   runway and control tower silhouette, plane crossing every 25-40 s,
+   bird flocks drawn with canvas paths (wing flap by sine).
+ - States by current calibrated p (Radar, Simulator) or by the national
+   damaging share (Dashboard): LOW clear morning (#8EC9FF to #E8F6FF),
+   MODERATE golden dusk (#FFB86B to #5B6FB7), HIGH storm (#2B1B4E to
+   #7A2E5E, darker clouds). Tween 600 ms.
+ - Bird count = round(40 * p), capped at 60; speed rises with p.
+ - Performance: requestAnimationFrame, devicePixelRatio capped at 2,
+   pause when the tab is hidden, aim 60 fps, never below 30 fps.
+ - Calm mode (toggle) and prefers-reduced-motion: static scene, no
+   tweens, no flock motion.
+12.3 Copy (js/copy.js): per-band banks of 6 templated lines with
+ placeholders; at least 3 variants for each screen's empty and error
+ states. Example: "Clear skies in the records. {p}% chance a damaging
+ strike gets reported at {airport} in {year}." No numbers typed in.
+12.4 Microinteractions: numbers count up in 450 ms, gauge needle eases,
+ cards enter with a 40 ms stagger, hover lifts 2 px, charts animate on
+ filter change, focus rings always visible.
+
+---------------------------------------------------------------------
+13. PERFORMANCE, ACCESSIBILITY, OFFLINE
+---------------------------------------------------------------------
+ - First paint under 2 s from file://; every prediction under 10 ms;
+   filter updates under 100 ms; no layout shift.
+ - Works at 1440x900, 768x1024, 390x844; touch targets at least 44 px.
+ - Keyboard reachable everywhere; aria-live on results; charts have
+   text summaries and a "view as table" toggle; contrast at least 4.5:1.
+ - Zero network requests; zero console errors; localStorage in
+   try/catch; works if localStorage is unavailable.
+
+---------------------------------------------------------------------
+14. AGENTS AND WORKFLOW
+---------------------------------------------------------------------
+ Step 0 (all agents, 20 min): read this spec, agree bundle.schema.md.
+ Agent A  DATA + AI: Sections 4-8. Publishes bundle v0 (cubes + dict)
+          within 60 minutes, bundle v1 (both models) within 3 hours.
+ Agent B  APP: tokens, shell, router, sky, dashboard (Section 9), then
+          Radar and Simulator (Section 10). Builds only against the
+          real bundle (v0 first); before v0 exists, build layout and
+          empty states, never mock numbers.
+ Agent C  QA + DOCS: tests, parity, browser walkthrough at 3 sizes,
+          screenshots, number audit, forbidden-phrase scan, accessibility
+          pass, DEMO_SCRIPT, JUDGE_QA, QA_REPORT.
+ Agent B2 (after B's dashboard works): Section 11 P1 features.
+ Sync points: after bundle v0, after bundle v1, before the three review
+ passes, before the final gates.
+
+---------------------------------------------------------------------
+15. GATES AND QA (all must PASS before you finish)
+---------------------------------------------------------------------
+ G1  hashes, fingerprints, AGG reconciliation
+ G2  panel regression: B0 PR-AUC 0.8454 VALID and 0.8589 TEST
+ G3  split sizes and base rates (Sections 5.1, 6.1)
+ G4  leakage tests: max(train year) < min(valid) < min(test) for both
+     models; recompute features for 5 random airport-years from raw
+     rows using only years <= t-1 and match; no forbidden input in any
+     matrix; ImpactNet encodings from TRAIN only
+ G5  RadarNet and ImpactNet above their floors; bands monotone on VALID;
+     conformal coverage on TEST reported (target about 0.90)
+ G6  parity within 1e-4 for both models
+ G7  scan of ai/ and docs/: no kaggle, faker, make_classification,
+     lorem, TODO, FIXME, http(s) script, font or image URLs; every
+     Math.random tagged UI-RANDOM-ONLY; forbidden phrases absent
+     ("predicts accidents", "guarantee", "safe airport", "dangerous
+     airport")
+ G8  browser: zero console errors and zero network requests across all
+     screens; at 3 viewport sizes; keyboard-only walkthrough works
+ G9  number audit: 10 numbers chosen at random from the UI traced to
+     the bundle field and the Python line that produced each
+ G10 fresh virtual environment: python ai/run_all.py then open
+     docs/index.html works
+ G11 filter correctness: for 10 random filter combinations, dashboard
+     KPIs equal pandas recomputation from the rows file
+ G12 performance budgets in Section 13 measured and logged
+ E2E checklist (run with Playwright if installable, otherwise with the
+ browser tool; record in QA_REPORT.md): every tab opens; each filter
+ changes KPIs; reset restores them; state tile click filters; airport
+ click opens detail; Radar for 3 airports and all 5 years; 2026 shows
+ forecast labels; an ineligible airport shows INSUFFICIENT HISTORY;
+ Simulator for 5 species and 3 airports; Calm mode freezes the sky;
+ hash links reopen the same state; tour appears once; Training Lab
+ finishes and shows metrics; game completes 10 rounds.
+ TRAPS to avoid: dropping duplicate rows; merging KDEN*; using 2026 as a
+ label; fitting scaler, encoders or Platt on all data; choosing
+ anything with TEST; reporting accuracy for imbalanced targets;
+ treating blank damage as "none"; ranking airports by raw share without
+ a minimum n; showing a probability for an ineligible airport; calling
+ the output a prediction of accidents.
+
+---------------------------------------------------------------------
+16. GITHUB GATE
+---------------------------------------------------------------------
+Commit locally on branch strikesense-app with clear milestone messages;
+no remote. When G1-G12 pass: print the checklist (gate results, bundle
+size, no file over 50 MB, no caches committed, screenshots present) and
+STOP. Wait for the exact phrase in R6. Then push only strikesense-app and
+print its URL. The human merges it and enables GitHub Pages (Settings >
+Pages > Deploy from a branch > main > /docs) for the live link.
+
+---------------------------------------------------------------------
+17. DOCUMENTS TO PRODUCE
+---------------------------------------------------------------------
+ MODEL_CARD.md (generated by code), DECISIONS.md, BUILD_LOG.md,
+ QA_REPORT.md, DEMO_SCRIPT.md (90-second and 3-minute versions: problem,
+ data provenance, dashboard story, Radar live, Simulator live, Training
+ Lab or game, limitations, next steps), JUDGE_QA.md answering with
+ computed numbers: why small networks (they match the ensemble on our
+ data); where the data came from and how to prove it (hashes); how we
+ avoided leakage; what the bands and the confidence chip mean; why no
+ serious-damage model (drift evidence); how voluntary reporting and the
+ drifting damage coding limit results; what we would add next (month,
+ flight phase, traffic, weather).
+
+---------------------------------------------------------------------
+18. FINAL REPORT (print when done)
+---------------------------------------------------------------------
+Gate results G1-G12 | model results with intervals versus baselines |
+screenshots list | anything the human must verify before the push | the
+exact demo steps | known limitations.
+
+START NOW: read this spec, write the plan and bundle.schema.md, run the
+Section 4 checks on the real files, then launch the agents.
+=====================================================================
