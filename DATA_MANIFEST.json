@@ -1,8 +1,8 @@
 {
-  "project": "ENVISION 2k26 \u2014 PS08 Airport Wildlife Intelligence (Master v2)",
+  "project": "ENVISION 2k26 \u2014 PS08 Airport Wildlife Intelligence (Team Infinity Unified v2)",
   "run_mode": "MODE A (Year-Level)",
   "use_enrichment": true,
-  "generated_utc": "2026-12-19T09:50:43Z",
+  "generated_utc": "2026-12-19T10:58:54Z",
   "seed": 42,
   "data_source_note": "",
   "source_declared": false,
@@ -12,6 +12,23 @@
     "E3_Traffic",
     "E5_Flyway",
     "E6_Infrastructure"
+  ],
+  "merged_notebooks": [
+    {
+      "name": "TEAM_INFINITY.pynb",
+      "google_drive_id": "1CRzAP5gWwsFp3t9ala9HaA90Fpk_1o-j",
+      "compliance_verdict": "PASS R1/R2 \u2014 0 banned tokens, identical 4 SHA-256 starter files (354,556 x 8)",
+      "merged_components": [
+        "Deep Text & Placeholder Hygiene Audit (edge/multi-space/NBSP, curly apostrophes, 'MUNCIPAL' display typo fix, 1-to-1 ID check)",
+        "Formatted multi-sheet Excel Data Quality Audit Workbook (reports/data_audit_report.xlsx with embedded BarCharts)",
+        "4 interactive Plotly EDA upgrades: EDA 10A (Top 10 Named Damaging Species), EDA 10B (Bird Size vs Damage Likelihood), EDA 10C (Cumulative Growth Step Curve), EDA 10D (Multi-Fatality Log Dist & Correlation Matrix)"
+      ],
+      "rule_adjustments": [
+        "Rule C3: Blank airport_id row (KAMG) logged in hygiene audit but kept is_unknown_airport=True (not overwritten)",
+        "Rule C8: 2026 partial year (10,999 rows) separated from complete-year cumulative/annual trend lines",
+        "Rule R6: Hardcoded local/Colab CSV paths replaced by SHA-256-locked multi-tier auto-loader"
+      ]
+    }
   ],
   "sources": [
     {
@@ -118,7 +135,7 @@
       },
       "bytes": 0,
       "sha256": null,
-      "retrieved_utc": "2026-12-19T09:43:32Z",
+      "retrieved_utc": "2026-12-19T10:53:27Z",
       "join_coverage": "N/A (not downloaded)",
       "used": false,
       "status_reason": "FAA portal (https://wildlife.faa.gov/search) uses interactive Angular SPA download (direct HTTP returns 401); MODE A active. Place official ZIP in ./data/official/ for MODE B.",

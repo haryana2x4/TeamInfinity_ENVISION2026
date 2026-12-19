@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-19T09:43:43Z",
+  "generated_utc": "2026-12-19T10:53:43Z",
   "run_mode": "MODE A (Year-Level)",
   "use_enrichment": true,
   "total_rows": 354556,
@@ -12,6 +12,110 @@
     "all_known_matched": 2730,
     "all_known_total": 2795
   },
+  "text_hygiene_audit": [
+    {
+      "column": "incident_year",
+      "non_blank": 354556,
+      "blank_or_null": 0,
+      "blank_pct": 0.0,
+      "distinct_raw": 37,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "airport_id",
+      "non_blank": 354555,
+      "blank_or_null": 1,
+      "blank_pct": 0.0,
+      "distinct_raw": 2797,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "airport",
+      "non_blank": 354556,
+      "blank_or_null": 0,
+      "blank_pct": 0.0,
+      "distinct_raw": 2797,
+      "edge_whitespace": 230,
+      "multi_space_or_nbsp": 1396,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 48013,
+      "unknown_prefix": 48013
+    },
+    {
+      "column": "state",
+      "non_blank": 306465,
+      "blank_or_null": 48091,
+      "blank_pct": 13.56,
+      "distinct_raw": 68,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "damage_level",
+      "non_blank": 229467,
+      "blank_or_null": 125089,
+      "blank_pct": 35.28,
+      "distinct_raw": 6,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "fatalities",
+      "non_blank": 25,
+      "blank_or_null": 354531,
+      "blank_pct": 99.99,
+      "distinct_raw": 7,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "species_id",
+      "non_blank": 354556,
+      "blank_or_null": 0,
+      "blank_pct": 0.0,
+      "distinct_raw": 974,
+      "edge_whitespace": 0,
+      "multi_space_or_nbsp": 0,
+      "curly_apostrophe": 0,
+      "exact_placeholders": 0,
+      "unknown_prefix": 0
+    },
+    {
+      "column": "species",
+      "non_blank": 354556,
+      "blank_or_null": 0,
+      "blank_pct": 0.0,
+      "distinct_raw": 974,
+      "edge_whitespace": 41,
+      "multi_space_or_nbsp": 39,
+      "curly_apostrophe": 1,
+      "exact_placeholders": 0,
+      "unknown_prefix": 140471
+    }
+  ],
+  "muncipal_typo_rows_fixed_on_display": 8,
+  "post_clean_one_to_one_conflicts": {
+    "airport_id": 0,
+    "species_id": 0
+  },
+  "excel_audit_workbook": "reports\\data_audit_report.xlsx",
   "cleaning_log": [
     {
       "rule": "C1",
@@ -43,10 +147,10 @@
     },
     {
       "rule": "C5",
-      "description": "Assign modal display name per airport_id_clean",
+      "description": "Modal canonical display name + deep text hygiene (1-to-1 verified)",
       "rows_before": 354556,
       "rows_after": 354556,
-      "detail": "Resolved 2 known IDs with multiple name variants; all keys on airport_id_clean."
+      "detail": "Resolved 2 multi-name IDs, fixed 8 'MUNCIPAL' typo rows on display names, cleaned NBSP/whitespace/curly apostrophes (post-clean 1-to-1: airport_id=0, species_id=0); blank airport_id diagnostic (1 row: KAMG) kept unknown per Rule C3."
     },
     {
       "rule": "C6",
