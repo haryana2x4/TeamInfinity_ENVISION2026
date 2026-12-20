@@ -125,7 +125,7 @@
     }
     return (
       '<svg width="72" height="24" viewBox="0 0 72 24" aria-hidden="true">' +
-      '<polyline fill="none" stroke="' + (colorToken || "var(--accent)") + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '"/>' +
+      '<polyline class="svg-line-draw" pathLength="100" fill="none" stroke="' + (colorToken || "var(--accent)") + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '"/>' +
       "</svg>"
     );
   }

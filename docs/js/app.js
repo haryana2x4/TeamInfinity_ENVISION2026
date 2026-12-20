@@ -92,12 +92,18 @@
         syncTopControls();
       });
     }
+    var themeSwitchTimer = null;
     if (themeBtn) {
       themeBtn.addEventListener("click", function () {
+        document.documentElement.classList.add("theme-switching");
+        if (themeSwitchTimer) clearTimeout(themeSwitchTimer);
         st.theme = st.theme === "dusk" ? "day" : "dusk";
         root.StrikeSky.setTheme(st.theme);
         try { localStorage.setItem("strikesense_theme", st.theme); } catch (e) {}
         syncTopControls();
+        themeSwitchTimer = setTimeout(function () {
+          document.documentElement.classList.remove("theme-switching");
+        }, 320);
       });
     }
     if (metarBtn && metarPlain) {
@@ -145,6 +151,22 @@
       yearMin: 1990, yearMax: 2025, include2026: false, states: [], groups: [], damages: [],
     });
 
+    var navInkBar = document.getElementById("nav-ink-bar");
+    function syncNavInkBar() {
+      if (!navInkBar) return;
+      var activeTab = document.querySelector('.nav-tabs .nav-tab[aria-current="page"]');
+      if (!activeTab || activeTab.offsetWidth === 0) {
+        navInkBar.style.opacity = "0";
+        return;
+      }
+      var inset = 10;
+      var w = Math.max(16, activeTab.offsetWidth - inset * 2);
+      var x = activeTab.offsetLeft + inset;
+      navInkBar.style.transform = "translateX(" + x + "px) scaleX(" + w + ")";
+      navInkBar.style.opacity = "1";
+    }
+    window.addEventListener("resize", syncNavInkBar);
+
     function syncNav(route) {
       var tabs = document.querySelectorAll(".nav-tab[data-route], .m-tab[data-route]");
       for (var i = 0; i < tabs.length; i++) {
@@ -157,9 +179,27 @@
         if (inMore) moreBtn.setAttribute("aria-current", "page");
         else moreBtn.removeAttribute("aria-current");
       }
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(syncNavInkBar);
+      } else {
+        syncNavInkBar();
+      }
     }
 
     var lastRenderedRoute = "";
+
+    function applyRouteMotion(rootEl, isRouteChange) {
+      if (!rootEl) return;
+      rootEl.classList.remove("route-enter");
+      if (!isRouteChange) return;
+      var cards = rootEl.querySelectorAll(".fd-kpi-strip, .fd-ctrl-shell, .card-enter, .fd-panel");
+      for (var ci = 0; ci < cards.length; ci++) {
+        cards[ci].style.setProperty("--stagger", String(Math.min(ci, 5)));
+      }
+      // Trigger clean CSS choreography on route navigation (GPU-only, 0 CLS)
+      void rootEl.offsetWidth;
+      rootEl.classList.add("route-enter");
+    }
 
     function renderCurrent() {
       root.StrikeReceipts.closePopover();
@@ -187,6 +227,7 @@
       else if (r === "play") root.StrikeGameScreen.renderGame(container, bundle, st, renderCurrent);
       else if (r === "about") root.StrikeAboutScreen.renderAbout(container, bundle, st, renderCurrent);
       else if (r === "verdict") root.StrikeVerdictScreen.renderVerdict(container, bundle, st, renderCurrent);
+      applyRouteMotion(container, routeChanged);
     }
 
     root.StrikeRouter.onRoute(renderCurrent);

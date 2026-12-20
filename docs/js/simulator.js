@@ -75,12 +75,12 @@
 
     var maxPeerP = 0.05;
     for (var pi = 0; pi < scoredPeers.length; pi++) { if (scoredPeers[pi].pCal > maxPeerP) maxPeerP = scoredPeers[pi].pCal; }
-    var peersHtml = scoredPeers.map(function (pr) {
+    var peersHtml = scoredPeers.map(function (pr, pIdx) {
       var wPct = Math.max(2, (pr.pCal / maxPeerP) * 100);
       var col = pr.isSelf ? "var(--accent)" : (pr.pCal >= 0.30 ? "var(--band-high)" : (pr.pCal >= 0.10 ? "var(--band-mod)" : "var(--band-low)"));
       return '<div style="display:grid;grid-template-columns:minmax(110px,160px) 1fr 64px;gap:8px;align-items:center;margin-bottom:8px;font-size:var(--t-xs);">' +
         '<div style="' + (pr.isSelf ? "font-weight:var(--w-bold);color:var(--accent);" : "") + 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(pr.name) + '">' + esc(pr.name) + "</div>" +
-        '<div style="background:var(--border-subtle);height:12px;border-radius:var(--r-sm);overflow:hidden;"><div style="width:' + wPct.toFixed(1) + "%;height:100%;background:" + col + ';"></div></div>' +
+        '<div style="background:var(--border-subtle);height:12px;border-radius:var(--r-sm);overflow:hidden;"><div class="bar-fill-anim" style="width:' + wPct.toFixed(1) + "%;height:100%;background:" + col + ";--bar-d:" + (pIdx * 35) + 'ms;"></div></div>' +
         '<div style="text-align:right;font-weight:var(--w-bold);">' + R.num(C.fmtPct(pr.pCal), "sim.prob", "n=" + pr.nFreq + " strikes") + "</div></div>";
     }).join("");
 

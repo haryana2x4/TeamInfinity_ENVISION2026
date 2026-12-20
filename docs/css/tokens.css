@@ -41,12 +41,13 @@
   --r-lg: 12px;
   --r-pill: 999px;
 
-  /* Motion Language: 3 durations, 2 easings */
-  --dur-fast: 140ms;
-  --dur-base: 240ms;
-  --dur-slow: 480ms;
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Motion Language: 3 durations, crisp editorial easing + damped instrument settle */
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-slow: 540ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.18, 0.89, 0.32, 1.04);
 
   /* Z-Index Scale */
   --z-sky: 0;
@@ -79,10 +80,10 @@
   --bg-input: #FFFFFF;
   --bg-hover: rgba(23, 33, 43, 0.06);
 
-  /* Hairline Borders */
-  --border: rgba(23, 33, 43, 0.16);
-  --border-subtle: rgba(23, 33, 43, 0.10);
-  --border-strong: rgba(27, 94, 134, 0.48);
+  /* Hairline Borders (refined minimal weight) */
+  --border: rgba(23, 33, 43, 0.12);
+  --border-subtle: rgba(23, 33, 43, 0.075);
+  --border-strong: rgba(27, 94, 134, 0.42);
 
   /* Ink Typography (all >= 5.1:1 on #EFE9DC and >= 5.8:1 on #FAF7F0) */
   --text-primary: #17212B;
@@ -158,10 +159,10 @@
   --chart-ok: #1B6B4D;
   --chart-well: #F4EFE4;
 
-  /* Elevation & Focus */
-  --shadow-sm: 0 1px 3px rgba(23, 33, 43, 0.08);
-  --shadow-md: 0 6px 18px rgba(23, 33, 43, 0.10);
-  --shadow-lg: 0 14px 36px rgba(23, 33, 43, 0.18);
+  /* Elevation & Focus (subtle paper depth, zero glow) */
+  --shadow-sm: 0 1px 2px rgba(23, 33, 43, 0.045), 0 3px 10px rgba(23, 33, 43, 0.035);
+  --shadow-md: 0 4px 14px rgba(23, 33, 43, 0.075), 0 1px 3px rgba(23, 33, 43, 0.05);
+  --shadow-lg: 0 14px 36px rgba(23, 33, 43, 0.15);
   --focus-ring: 0 0 0 2px #FAF7F0, 0 0 0 4px #1B5E86;
 }
 
@@ -183,10 +184,10 @@
   --bg-input: #0E1722;
   --bg-hover: rgba(242, 245, 248, 0.08);
 
-  /* Hairline Borders */
-  --border: rgba(176, 202, 226, 0.18);
-  --border-subtle: rgba(176, 202, 226, 0.11);
-  --border-strong: rgba(77, 182, 172, 0.52);
+  /* Hairline Borders (refined minimal weight) */
+  --border: rgba(176, 202, 226, 0.15);
+  --border-subtle: rgba(176, 202, 226, 0.085);
+  --border-strong: rgba(77, 182, 172, 0.48);
 
   /* Ink Typography (all >= 5.5:1 on #1C2B3D and >= 6.4:1 on #162231) */
   --text-primary: #F2F5F8;
@@ -262,10 +263,10 @@
   --chart-ok: #3FB88B;
   --chart-well: #111C28;
 
-  /* Elevation & Focus */
-  --shadow-sm: 0 2px 6px rgba(4, 9, 16, 0.30);
-  --shadow-md: 0 8px 24px rgba(4, 9, 16, 0.42);
-  --shadow-lg: 0 18px 44px rgba(4, 9, 16, 0.62);
+  /* Elevation & Focus (subtle night-deck depth) */
+  --shadow-sm: 0 1px 4px rgba(4, 9, 16, 0.24), 0 4px 12px rgba(4, 9, 16, 0.18);
+  --shadow-md: 0 8px 24px rgba(4, 9, 16, 0.36);
+  --shadow-lg: 0 18px 44px rgba(4, 9, 16, 0.56);
   --focus-ring: 0 0 0 2px #101924, 0 0 0 4px #4DB6AC;
 }
 

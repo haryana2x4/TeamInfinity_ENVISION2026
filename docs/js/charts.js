@@ -60,8 +60,9 @@
       var bh = (d.reports / maxRep) * ph;
       var by = mt + ph - bh;
       var fill = d.isPartial ? "var(--chart-line)" : "var(--chart-bar)";
+      var barDelay = Math.min(j * 7, 240);
       svg.push(
-        '<rect x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) +
+        '<rect class="svg-bar-rise" style="--bar-d:' + barDelay + 'ms" x="' + (cx - barW / 2).toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + barW.toFixed(1) +
         '" height="' + Math.max(0.5, bh).toFixed(1) + '" rx="2" fill="' + fill + '" opacity="' + (d.isPartial ? "0.85" : "0.75") + '">' +
         "<title>" + d.year + (d.isPartial ? " (partial)" : "") + ": " + fmtInt(d.reports) + " reports, damaging share " + fmtPct(d.dmgShare) + "</title></rect>"
       );
@@ -78,7 +79,7 @@
     }
 
     if (linePts.length > 1) {
-      svg.push('<polyline fill="none" stroke="var(--chart-line)" stroke-width="2.4" points="' + linePts.join(" ") + '"/>');
+      svg.push('<polyline class="svg-line-draw" pathLength="100" fill="none" stroke="var(--chart-line)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="' + linePts.join(" ") + '"/>');
     }
 
     if (x2020 !== null) {
@@ -125,7 +126,7 @@
       var col = r.dmgShare >= 0.35 ? "var(--chart-danger)" : (r.dmgShare >= 0.15 ? "var(--chart-line)" : "var(--chart-bar)");
       svg.push('<text x="' + (ml - 8) + '" y="' + (cy + 4) + '" text-anchor="end" fill="var(--chart-label)" font-size="11">' + esc(r.name) + "</text>");
       svg.push(
-        '<rect x="' + ml + '" y="' + y + '" width="' + Math.max(1.5, bw).toFixed(1) + '" height="16" rx="3" fill="' + col + '" opacity="0.82">' +
+        '<rect class="svg-bar-grow" style="--bar-d:' + Math.min(j * 24, 240) + 'ms" x="' + ml + '" y="' + y + '" width="' + Math.max(1.5, bw).toFixed(1) + '" height="16" rx="3" fill="' + col + '" opacity="0.82">' +
         "<title>" + esc(r.name) + ": " + fmtPct(r.dmgShare) + " (95% CI " + fmtPct(r.ciLo) + "\u2013" + fmtPct(r.ciHi) + "), known n=" + fmtInt(r.known) + "</title></rect>"
       );
       svg.push('<line x1="' + xLo.toFixed(1) + '" y1="' + cy + '" x2="' + xHi.toFixed(1) + '" y2="' + cy + '" stroke="var(--chart-label)" stroke-width="1.6"/>');
@@ -185,16 +186,14 @@
     return svg.join("");
   }
 
-  /* 4. Semicircle Flight-Deck Gauge with Cockpit Dial Ticks */
+  /* 4. Semicircle Flight-Deck Gauge with Animated Dial Sweep & Ticks */
   function renderGaugeSVG(prob, band, labelText) {
     var p = Math.max(0, Math.min(1, prob || 0));
     var col = band === "HIGH" ? "var(--band-high)" : (band === "MODERATE" ? "var(--band-mod)" : "var(--band-low)");
     var cx = 120, cy = 130, r = 80;
-    var angle = Math.PI * (1 - p);
-    var nx = cx + Math.cos(angle) * (r - 12);
-    var ny = cy - Math.sin(angle) * (r - 12);
+    var deg = (p * 180 - 90).toFixed(2);
     var circ = Math.PI * r;
-    var dash = (p * circ).toFixed(1);
+    var arcOff = ((1 - p) * circ).toFixed(1);
 
     var ticks = "";
     for (var ti = 0; ti <= 4; ti++) {
@@ -211,10 +210,13 @@
       '<text x="120" y="13" text-anchor="middle" fill="var(--text-secondary)" font-size="11" font-weight="700">' + esc(labelText || "Calibrated Probability") + "</text>" +
       '<text x="120" y="29" text-anchor="middle" fill="var(--chart-axis)" font-size="10" font-weight="700">50%</text>' +
       ticks +
-      '<path d="M 40 130 A 80 80 0 0 1 200 130" fill="none" stroke="var(--chart-grid)" stroke-width="15" stroke-linecap="round"/>' +
-      '<path d="M 40 130 A 80 80 0 0 1 200 130" fill="none" stroke="' + col + '" stroke-width="15" stroke-linecap="round" stroke-dasharray="' + dash + " " + circ.toFixed(1) + '"/>' +
-      '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="var(--chart-label)" stroke-width="3" stroke-linecap="round"/>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="var(--chart-label)"/>' +
+      '<path d="M 40 130 A 80 80 0 0 1 200 130" fill="none" stroke="var(--chart-grid)" stroke-width="14" stroke-linecap="round"/>' +
+      '<path class="gauge-arc-anim" style="--arc-len:' + circ.toFixed(1) + ';--arc-off:' + arcOff + '" d="M 40 130 A 80 80 0 0 1 200 130" fill="none" stroke="' + col + '" stroke-width="14" stroke-linecap="round"/>' +
+      '<g class="gauge-needle-g" style="--needle-deg:' + deg + 'deg">' +
+      '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - (r - 12)) + '" stroke="var(--chart-label)" stroke-width="2.8" stroke-linecap="round"/>' +
+      "</g>" +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="6.5" fill="var(--chart-label)"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="2.2" fill="var(--bg-panel-solid)"/>' +
       '<text x="30" y="148" fill="var(--text-secondary)" font-size="11" font-weight="700">0%</text>' +
       '<text x="210" y="148" text-anchor="end" fill="var(--text-secondary)" font-size="11" font-weight="700">100%</text>' +
       "</svg>"
@@ -242,8 +244,9 @@
       var col = it.delta >= 0 ? "var(--chart-danger)" : "var(--chart-ok)";
       var cleanD = Math.abs(it.delta) < 0.0005 ? 0 : it.delta;
       var sign = cleanD > 0 ? "+" : "";
+      var orig = it.delta >= 0 ? "left center" : "right center";
       svg.push('<text x="' + (ml - 8) + '" y="' + (y + 13) + '" text-anchor="end" fill="var(--chart-label)" font-size="11">' + esc(it.family) + "</text>");
-      svg.push('<rect x="' + bx.toFixed(1) + '" y="' + y + '" width="' + Math.max(2, bw).toFixed(1) + '" height="18" rx="3" fill="' + col + '"/>');
+      svg.push('<rect class="svg-bar-grow" style="transform-origin:' + orig + ';--bar-d:' + Math.min(j * 36, 220) + 'ms" x="' + bx.toFixed(1) + '" y="' + y + '" width="' + Math.max(2, bw).toFixed(1) + '" height="18" rx="3" fill="' + col + '"/>');
       var tx = it.delta >= 0 ? (bx + bw + 5) : (bx - 5);
       var ta = it.delta >= 0 ? "start" : "end";
       svg.push('<text x="' + tx.toFixed(1) + '" y="' + (y + 13) + '" text-anchor="' + ta + '" fill="var(--chart-axis)" font-size="10" font-weight="700">' + sign + (cleanD * 100).toFixed(1) + " pp</text>");
@@ -274,9 +277,9 @@
       var cx = ml + (j + 0.5) * slot;
       var rh = (d.reports / maxR) * ph;
       var dh = (d.damaging / maxR) * ph;
-      svg.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (mt + ph - rh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.5, rh).toFixed(1) + '" fill="var(--chart-bar)" opacity="0.5"><title>' + d.year + ": " + fmtInt(d.reports) + " reports, " + fmtInt(d.damaging) + " damaging</title></rect>");
+      svg.push('<rect class="svg-bar-rise" style="--bar-d:' + Math.min(j * 7, 220) + 'ms" x="' + (cx - bw / 2).toFixed(1) + '" y="' + (mt + ph - rh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0.5, rh).toFixed(1) + '" fill="var(--chart-bar)" opacity="0.5"><title>' + d.year + ": " + fmtInt(d.reports) + " reports, " + fmtInt(d.damaging) + " damaging</title></rect>");
       if (d.damaging > 0) {
-        svg.push('<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (mt + ph - dh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1.5, dh).toFixed(1) + '" fill="var(--chart-danger)"/>');
+        svg.push('<rect class="svg-bar-rise" style="--bar-d:' + Math.min(j * 7 + 40, 260) + 'ms" x="' + (cx - bw / 2).toFixed(1) + '" y="' + (mt + ph - dh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1.5, dh).toFixed(1) + '" fill="var(--chart-danger)"/>');
       }
       if (highlightYear && d.year === highlightYear) {
         svg.push('<line x1="' + cx.toFixed(1) + '" y1="' + mt + '" x2="' + cx.toFixed(1) + '" y2="' + (mt + ph) + '" stroke="var(--chart-line)" stroke-width="2" stroke-dasharray="3,2"/>');
@@ -320,7 +323,7 @@
         var y = mt + ph - ((loss[e] - minL) / (maxL - minL)) * ph;
         pts.push(x.toFixed(1) + "," + y.toFixed(1));
       }
-      svg.push('<polyline fill="none" stroke="' + colors[ci % colors.length] + '" stroke-width="2" points="' + pts.join(" ") + '"/>');
+      svg.push('<polyline class="svg-line-draw" pathLength="100" fill="none" stroke="' + colors[ci % colors.length] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="' + pts.join(" ") + '"/>');
     }
     svg.push('<text x="' + (ml + pw / 2) + '" y="' + (H - 6) + '" text-anchor="middle" fill="var(--chart-axis)" font-size="10">Epoch (1 to ' + maxE + ")</text>");
     svg.push("</svg>");

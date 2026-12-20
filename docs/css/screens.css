@@ -52,12 +52,15 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  padding: var(--sp-2);
+  padding: 20px 22px;
   box-shadow: var(--shadow-sm);
   min-width: 0;
-  transition: border-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 }
-.fd-panel:hover { border-color: var(--border-strong); }
+.fd-panel:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
 .fd-panel-head {
   display: flex;
   align-items: flex-start;
@@ -109,19 +112,19 @@
 
 /* (Removed redundant per-card scope icon capsules for visual clarity) */
 
-/* 5-Readout Instrument KPI Strip (strict aligned baseline across all 5 figures) */
+/* 5-Readout Instrument KPI Strip (minimal editorial bar with strict baseline alignment) */
 .fd-kpi-strip {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background: var(--bg-panel-solid);
   border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
+  border-top: 2px solid var(--accent);
   border-radius: var(--r-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
 }
 .fd-kpi-cell {
-  padding: 14px 16px;
+  padding: 16px 18px;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   align-items: start;
@@ -182,6 +185,8 @@
   height: 100%;
   border-radius: var(--r-pill);
   background: var(--band-unk);
+  transform-origin: left center;
+  animation: barGrow 560ms var(--ease-out) both;
 }
 
 /* Flight Control Bar (max 6 visible controls; rest inside More drawer) */
@@ -323,6 +328,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+  animation: revealSoft var(--dur-base) var(--ease-out) both;
 }
 .fd-drawer-mobile-top { display: none; }
 .fd-drawer-grid {
@@ -399,6 +405,7 @@
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 .fd-seg-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
 .fd-seg-btn[aria-pressed="true"] {
@@ -600,7 +607,13 @@
   margin: 6px 0 4px;
   overflow: hidden;
 }
-.fd-prio-bar > span { display: block; height: 100%; border-radius: var(--r-pill); }
+.fd-prio-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  transform-origin: left center;
+  animation: barGrow 560ms var(--ease-out) both;
+}
 .fd-prio-meta {
   font-size: var(--t-xs);
   color: var(--text-muted);
@@ -677,7 +690,7 @@
 .sectional-frame {
   position: relative;
   padding: 20px 18px 18px 40px;
-  border: 1.5px solid var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
   background: var(--chart-well);
 }
@@ -710,8 +723,13 @@
   right: 12px;
   bottom: 10px;
   color: var(--accent);
-  opacity: 0.78;
+  opacity: 0.72;
   pointer-events: none;
+  transition: transform var(--dur-slow) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+.sectional-frame:hover .sectional-compass {
+  transform: rotate(-8deg) scale(1.04);
+  opacity: 0.94;
 }
 .sectional-legend {
   display: flex;
@@ -961,7 +979,9 @@
   font-size: var(--t-xs);
   font-weight: var(--w-bold);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
+.tm-pill:hover { border-color: var(--border-strong); transform: translateY(-1px); }
 .tm-pill.active {
   background: var(--accent);
   color: var(--text-on-accent);
@@ -997,12 +1017,12 @@
 }
 .da-col {
   background: var(--bg-panel-soft);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-md);
-  padding: 12px;
+  padding: 12px 14px;
 }
-.da-up { border-top: 3px solid var(--band-high); }
-.da-down { border-top: 3px solid var(--band-low); }
+.da-up { border-top: 2.5px solid var(--band-high); }
+.da-down { border-top: 2.5px solid var(--band-low); }
 .da-col h4 {
   margin: 0 0 8px;
   font-family: var(--font-mono);
@@ -1017,9 +1037,9 @@
 }
 .radar-sat-cell {
   background: var(--bg-panel-soft);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--r-md);
-  padding: 8px 10px;
+  padding: 10px 12px;
 }
 .radar-sat-val {
   font-size: var(--t-lg);
@@ -1069,8 +1089,9 @@
   align-items: center;
   gap: 8px;
   font-size: var(--t-xs);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-.species-item:hover { background: var(--bg-hover); border-color: var(--border); }
+.species-item:hover { background: var(--bg-hover); border-color: var(--border); transform: translateX(2px); }
 .species-item.active {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -1121,8 +1142,9 @@
   border-radius: 50%;
   background: var(--border);
   border: 1px solid var(--border-strong);
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
-.game-dot.cur { background: var(--accent); border-color: var(--accent); }
+.game-dot.cur { background: var(--accent); border-color: var(--accent); transform: scale(1.18); }
 .game-dot.ok { background: var(--band-low); border-color: var(--band-low); }
 .game-dot.miss { background: var(--band-high); border-color: var(--band-high); }
 .game-choice-row {
@@ -1138,6 +1160,7 @@
   border-radius: var(--r-md);
   background: var(--bg-panel-soft);
   border: 1.5px solid var(--accent);
+  animation: revealSoft var(--dur-base) var(--ease-out) both;
 }
 .game-reveal-box.rev-ok { border-color: var(--band-low); }
 .game-reveal-box.rev-miss { border-color: var(--band-high); }
@@ -1194,7 +1217,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--bg-panel-solid);
   border: 1px solid var(--border);
-  border-top: 3px solid var(--accent);
+  border-top: 2px solid var(--accent);
   border-radius: var(--r-lg);
   overflow: hidden;
   margin-bottom: var(--sp-2);
