@@ -76,6 +76,10 @@
 - **Team:** Team Infinity
 - **Scale & Progression:** **75+ offline & online teams** → simultaneous **Rounds 1 & 2** → **Top 36 Selected Teams (Round 3)** → **Top 10 Grand Finale Finalists (Round 4)**
 
+### Team Infinity at ENVISION 2026 (SVPCET, Nagpur)
+
+![Team Infinity at ENVISION 2026 Datathon — SVPCET, Nagpur](./docs/envision_2026_team_infinity.jpg)
+
 | Round 4 Grand Finale Finalists (Top 10) | Round 3 Selected Teams (Top 36) |
 | :---: | :---: |
 | ![ENVISION 2026 Round 4 Finalists — Team Infinity](./docs/envision_2026_round4_finalists.png) | ![ENVISION 2026 Round 3 Selected Teams — Team Infinity](./docs/envision_2026_round3_selected.png) |
