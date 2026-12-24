@@ -6,6 +6,8 @@
 
 **ENVISION 2k26 Datathon (TECHNEX '26) — Team Infinity Unified End-to-End Decision-Support System**
 
+> **Result — Top 10 Grand Finale Finalist (Round 4):** Competed as **Team Infinity** among **75+ offline & online teams** at **ENVISION 2026 — Data Science & AI Datathon (TECHNEX '26, SVPCET Nagpur)** — cleared simultaneous **Rounds 1 & 2**, shortlisted among **36 teams for Round 3**, and advanced to the **Top 10 Grand Finale Finalists** (20 December 2026).
+
 > **Problem Statement (Organiser Wording):**
 > Estimate wildlife-strike risk for airport and time-period combinations from historical records. Handle missing values, duplicates, inconsistent categories, class imbalance and voluntary-reporting bias. Show which factors drive the estimate. Present monitoring and prevention priorities in an interactive dashboard. 24-hour target: enter an airport and time-related features, estimate a defined risk category, show the contributing factors. It is decision support, never autonomous.
 
@@ -65,3 +67,15 @@
 1. Click the **Open In Colab** badge above.
 2. In Cell 1, fill `DATA_SOURCE_NOTE` with the origin of the four starter files. (All 4 starter files auto-load from this GitHub repository and pass SHA-256 verification automatically.)
 3. Click **Runtime → Restart session and run all** (CPU runtime; finishes cleanly in ~5.4 minutes).
+
+---
+
+## Competition Recognition
+
+- **Event:** ENVISION 2026 — Data Science & AI Datathon (TECHNEX 2026), organized by Team ENVISION at **St. Vincent Pallotti College of Engineering & Technology (SVPCET), Nagpur** (20 December 2026)
+- **Team:** Team Infinity
+- **Scale & Progression:** **75+ offline & online teams** → simultaneous **Rounds 1 & 2** → **Top 36 Selected Teams (Round 3)** → **Top 10 Grand Finale Finalists (Round 4)**
+
+| Round 4 Grand Finale Finalists (Top 10) | Round 3 Selected Teams (Top 36) |
+| :---: | :---: |
+| ![ENVISION 2026 Round 4 Finalists — Team Infinity](./docs/envision_2026_round4_finalists.png) | ![ENVISION 2026 Round 3 Selected Teams — Team Infinity](./docs/envision_2026_round3_selected.png) |
